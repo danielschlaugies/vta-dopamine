@@ -21,7 +21,13 @@ function alpha_m(v)
         -0.32 * eps / (exp(-eps / 4) - 1)
     end
 end
-beta_m(v) = 0.28 * (v + 4) / (exp((v + 4) / 5) - 1)
+function beta_m(v)
+    if abs(v + 4) > eps
+        0.28 * (v + 4) / (exp((v + 4) / 5) - 1)
+    else
+        0.28 * eps / (exp(eps / 5) - 1)
+    end
+end
 
 alpha_n(v) = 0.2 * 0.05 * exp(-(v + 47) / 18)
 beta_n(v) = 25 * 0.05 / (1 + exp(-(v + 24) / 5))
