@@ -1,65 +1,70 @@
-import DifferentialEquations as DE
+import OrdinaryDiffEq as DE
 import Plots
+
+using BenchmarkTools
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
 # Na is implemented as in Morozova 2016
 
-struct DAParameters
-    c_m::AbstractFloat
+struct DAParameters{T<:AbstractFloat}
+    c_m::T
 
-    g_bar_K::AbstractFloat
-    g_bar_Ca::AbstractFloat
-    g_bar_KCa::AbstractFloat
-    g_bar_sNa::AbstractFloat
-    g_l::AbstractFloat
-    g_bar_Na::AbstractFloat
+    g_bar_K::T
+    g_bar_Ca::T
+    g_bar_KCa::T
+    g_bar_sNa::T
+    g_l::T
+    g_bar_Na::T
 
-    E_h::AbstractFloat
-    E_K::AbstractFloat
-    E_Ca::AbstractFloat
-    E_Na::AbstractFloat
-    E_l::AbstractFloat
+    E_h::T
+    E_K::T
+    E_Ca::T
+    E_Na::T
+    E_l::T
 
-    P_0_g_h::AbstractFloat
-    P_M_g_h::AbstractFloat
-    P_0_g_GIRK::AbstractFloat
-    P_M_g_GIRK::AbstractFloat
+    P_0_g_h::T
+    P_M_g_h::T
+    P_0_g_GIRK::T
+    P_M_g_GIRK::T
 
-    EtOH::AbstractFloat
+    EtOH::T
 end
 
-const eps = 1e-5
+const EPS = 1e-5
 
-function alpha_c(v)
-    if abs(v + 52) > eps
+
+const K = 160.0
+
+@inline function alpha_c(v)
+    if abs(v + 52) > EPS
         return -0.0032 * (v + 52) / (exp(-(v + 52) / 3) - 1)
     else
-        return -0.0032 * eps / (exp(- eps / 3) - 1)
+        return -0.0032 * EPS / (exp(- EPS / 3) - 1)
     end
 end
-beta_c(v) = 0.05 * exp(-(v + 57) / 40)
+@inline beta_c(v) = 0.05 * exp(-(v + 57) / 40)
 
-function alpha_m(v)
-    if abs(v + 39) > eps
+@inline function alpha_m(v)
+    if abs(v + 39) > EPS
         -0.32 * (v + 39) / (exp(-(v + 39) / 4) - 1)
     else
-        -0.32 * eps / (exp(-eps / 4) - 1)
+        -0.32 * EPS / (exp(-EPS / 4) - 1)
     end
 end
-function beta_m(v)
-    if abs(v + 4) > eps
+@inline function beta_m(v)
+    if abs(v + 4) > EPS
         0.28 * (v + 4) / (exp((v + 4) / 5) - 1)
     else
-        0.28 * eps / (exp(eps / 5) - 1)
+        0.28 * EPS / (exp(EPS / 5) - 1)
     end
 end
 
-alpha_n(v) = 0.2 * 0.05 * exp(-(v + 47) / 18)
-beta_n(v) = 25 * 0.05 / (1 + exp(-(v + 24) / 5))
+@inline alpha_n(v) = 0.2 * 0.05 * exp(-(v + 47) / 18)
+@inline beta_n(v) = 25 * 0.05 / (1 + exp(-(v + 24) / 5))
 
-Q(v) = 1 / (1 + exp((v + 70) / 10))
-tau_q(v) = 320 + 1850 * exp(-(v + 80) / 18)
+@inline Q(v) = 1 / (1 + exp((v + 70) / 10))
+@inline tau_q(v) = 320 + 1850 * exp(-(v + 80) / 18)
 
 function da!(du, u, p::DAParameters, t)
 
@@ -69,7 +74,6 @@ function da!(du, u, p::DAParameters, t)
     I_Ca = g_Ca * (p.E_Ca - v)
 
     # Morozova 2016 Matlab implementation assumes constant K concentration of 160
-    K = 160
     g_KCa = p.g_bar_KCa * (Ca^4 / (Ca^4 + K^4))
     # In Morozova 2016 the equations yields E_KCa = E_K
     I_KCa = g_KCa * (p.E_K - v)
@@ -117,20 +121,20 @@ end
 
 
 const p = DAParameters(
-    1,
+    1.,
 
-    1,
+    1.,
     2.5,
     7.8,
     0.13,
     0.18,
-    50,
+    50.,
 #
-    -20,
-    -90,
-    50,
-    55,
-    -35,
+    -20.,
+    -90.,
+    50.,
+    55.,
+    -35.,
 #
     0.2,
     0.8,
@@ -138,7 +142,7 @@ const p = DAParameters(
     0.1,
 
     # zero alcohol
-    0
+    0.
 )
 
 ### PLOT dv/dt
@@ -174,9 +178,10 @@ tspan = (0, 5000)
 
 prob = DE.ODEProblem(da!, u0, tspan, p)
 sol = DE.solve(prob)
+# @btime DE.solve(prob);
 
 # print(sol)
 
 plt = Plots.plot(sol, idxs = [1])
 display(plt)
-readline()
+# readline()
