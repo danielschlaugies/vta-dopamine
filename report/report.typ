@@ -13,16 +13,18 @@ Gain general overview of the model, its parameters, their dependence on EtOH con
 Extract implementation details.
 
 == Single Neuron Implementation
-=== DA Neurons
+=== DA Neuron, only Intrinsic Current
 Intrinsic pacemaking activity between $1$ and $4 "Hz"$.
 Voltage of DA neuron depends on eight intrinsic currents.
 Leak conductance $g_l$ assigned randomly (we assume uniformly) in range of $0.13$ to $0.23 "mS"/"cm"^2$.
 
-=== GABA Neurons
+=== GABA Neuron, only Intrinsic Current plus constant external Current
 Firing rate mean broad within range of $19 "Hz"$.
 Differences are modelled by changing leak conductance, i.e. setting
 $ g_lg = 0.05 + 0.05 * (r - 0.5), $
 where we assume $r ~ cal(U)(0, 1)$.
+
+=== GABA Neuron, with Glutamatergic Input
 
 === Glu Input Neurons
 
@@ -43,7 +45,8 @@ where we assume $r ~ cal(U)(0, 1)$.
     columns: 2,
     table.header[*Date*][*Description*],
     datetime(day: 3, month: 7, year: 2026).display(), [Generate Glu Poisson spike trains depending on Glu firing rate and synchrony share\ using NumPy, feed to brian2\ reproduces Figure 1 (B) of @diVolo2019],
-    datetime(day: 6, month: 7, year: 2026).display(), [Installed Matlab, configured matlab-mex to use gcc-12\ Compiled @MorozovaMatlab2016 and ran it\ Implemented single DA neuron as in @Morozova2016 with only intrinsic currents (and $I_"Na", I_h$) in Julia, the implementation is based on @MorozovaMatlab2016]
+    datetime(day: 6, month: 7, year: 2026).display(), [Installed Matlab, configured matlab-mex to use gcc-12\ Compiled @MorozovaMatlab2016 and ran it\ Implemented single DA neuron as in @Morozova2016 with only intrinsic currents (and $I_"Na", I_h$) in Julia, the implementation is based on @MorozovaMatlab2016],
+    datetime(day: 7, month: 7, year: 2026).display(), [Implemented DA neuron with only intrinsic currents as in appendix of @diVolo2019, however with opposite sign of $V$ in $alpha_m, beta_m, alpha_h$ and $beta_h$\ DA neuron seems to only work when $g_l$ is in range $[0.13, 0.22]$, but not with $g_l = 0.23$\ Added initial version of GABA network with electric coupling]
   )
 ) <progress>
 
