@@ -5,8 +5,6 @@ using BenchmarkTools
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
-# Na is implemented as in Morozova 2016
-
 struct DAParameters{T<:AbstractFloat}
     c_m::T
 
@@ -45,30 +43,26 @@ const K = 160.0
 end
 @inline beta_c(v) = 0.05 * exp(-(v + 57) / 40)
 
+# Note that alpha_m, beta_m, alpha_h and beta_h use different signs in V compared to the appendix of the paper
+# double check this, but it seems to work this way
 @inline function alpha_m(v)
-    if abs(v + 39) > EPS
-        -0.32 * (v + 39) / (exp(-(v + 39) / 4) - 1)
+    if abs(v - 25) > EPS
+        return 0.1 * (25 - v) / (exp((25 - v) / 10) - 1)
     else
-        -0.32 * EPS / (exp(-EPS / 4) - 1)
+        return 0.1 * EPS / (exp(EPS / 10) - 1)
     end
 end
-@inline function beta_m(v)
-    if abs(v + 4) > EPS
-        0.28 * (v + 4) / (exp((v + 4) / 5) - 1)
-    else
-        0.28 * EPS / (exp(EPS / 5) - 1)
-    end
-end
+@inline beta_m(v) = 4 * exp(-v/18)
 
-@inline alpha_n(v) = 0.2 * 0.05 * exp(-(v + 47) / 18)
-@inline beta_n(v) = 25 * 0.05 / (1 + exp(-(v + 24) / 5))
+@inline alpha_h(v) = 0.07 * exp(-v / 20) 
+@inline beta_h(v) = 1 / (exp((30 - v) / 10) + 1)
 
 @inline Q(v) = 1 / (1 + exp((v + 70) / 10))
 @inline tau_q(v) = 320 + 1850 * exp(-(v + 80) / 18)
 
 function da!(du, u, p::DAParameters, t)
 
-    v, Ca, S_D2, Na, q = u
+    v, Ca, S_D2, m, h, q = u
 
     g_Ca = p.g_bar_Ca * (alpha_c(v) / (alpha_c(v) + beta_c(v)))^4
     I_Ca = g_Ca * (p.E_Ca - v)
@@ -87,7 +81,7 @@ function da!(du, u, p::DAParameters, t)
 
     # assuming g_bar_Na = g_Na
     m = alpha_m(v) / (alpha_m(v) + beta_m(v))
-    I_Na = p.g_bar_Na * m^3 * Na * (p.E_Na - v)
+    I_Na = p.g_bar_Na * m^3 * h * (p.E_Na - v)
 
     I_l = p.g_l * (p.E_l - v)
 
@@ -99,7 +93,6 @@ function da!(du, u, p::DAParameters, t)
 
     #v
     du[1] = I_K + I_Ca + I_KCa + I_sNa + I_GIRK + I_h + I_l + I_Na
-    # du[1] = I_K + I_Ca + I_KCa + I_sNa +  I_h + I_l + I_Na
 
     #Ca
     # 2 * Faraday's constant, this is hacky for now
@@ -110,12 +103,15 @@ function da!(du, u, p::DAParameters, t)
     #S_D2
     du[3] = (1 - S_D2) / 500
 
-    #Na
-    du[4] = alpha_n(v) * (1 - Na) - beta_n(v) * Na
+    #m
+    du[4] = alpha_m(v) * (1 - m) - beta_m(v) * m
+
+    #h
+    du[5] = alpha_h(v) * (1 - h) - beta_h(v) * h
 
     #q
     # TODO: might be a typo in the paper? i.e. want opposite sign, otherwise q drifts away from steady state
-    du[5] = -(q - Q(v)) / tau_q(v)
+    du[6] = -(q - Q(v)) / tau_q(v)
 
 end
 
@@ -145,34 +141,13 @@ const p = DAParameters(
     0.
 )
 
-### PLOT dv/dt
-
-# v_range = LinRange(-80.0, 20, 100)
-# du = zeros(size(v_range))
-
-# for (i, v) in enumerate(v_range)
-#     ddu = zeros(6)
-#     u_state = [v, 40, 1.0, m_steady(v), h_steady(v), Q(v)]
-
-#     da!(ddu, u_state, p, 0)
-#     du[i] = ddu[1]
-# end
-
-# pp = Plots.plot(v_range, du, xlabel="v (mV)", ylabel="dv/dt")
-# display(pp)
-# readline()
-
-
-### SOLVE ODE PROBLEM
-
 # initial conditions for v and Ca taken from Matlab implementation of Morozova 2016
 v_init = -60.0
 
+m_steady(v) = alpha_m(v) / (alpha_m(v) + beta_m(v))
+h_steady(v) = alpha_h(v) / (alpha_h(v) + beta_h(v))
 
-
-Na_inf(v) = alpha_n(v) / (alpha_n(v) + beta_n(v))
-
-u0 = [v_init, 40.0, 1.0, Na_inf(v_init), Q(v_init)]
+u0 = [v_init, 40.0, 1.0, m_steady(v_init), h_steady(v_init),Q(v_init)]
 # tspan = (0, 5000)
 tspan = (0, 5000)
 
@@ -184,4 +159,3 @@ sol = DE.solve(prob)
 
 plt = Plots.plot(sol, idxs = [1])
 display(plt)
-# readline()
