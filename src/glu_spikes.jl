@@ -21,78 +21,56 @@ Generate input spike trains.
 Array holding the spike times and an array holding the indices of the neurons spiking
 """
 
-#TODO this needs to be redone
 # see https://www.math.uchicago.edu/~may/VIGRE/VIGRE2010/REUPapers/Mcquighan.pdf on how to sample Poisson point process
 function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64)
 
     N_sync = floor(Int64, N * N_s)
     N_async = N - N_sync
 
-    timepoints = []
-    indices = []
+    timepoints = Float64[]
+    indices = Int64[]
+
 
     # asynchronous share of neurons
-    n_sampling_points_async = rand(Distributions.Poisson(Tmax * nu_glu), N_async)
-
-    # generate async spiking time points
-    timepoints_async = rand(Distributions.Uniform(0, Tmax), sum(n_sampling_points_async))
-    append!(timepoints, timepoints_async) 
-
-    # assign corresponding indices
-    indices_async = Vector{Int64}(undef, sum(n_sampling_points_async))
-    k = 1
-    for (i, n_points) in enumerate(n_sampling_points_async)
-        indices_async[k:k + n_points - 1] .= i + N_sync
-        k += n_points
+    for n in (N_sync + 1):N
+        spikes = poisson_point_process(Tmax, nu_glu)
+        append!(timepoints, spikes)
+        append!(indices, fill(n, length(spikes))) 
     end
-    append!(indices, indices_async)
 
     # synchronous share of neurons
     if N_sync > 0
 
-        n_windows = rand(Distributions.Poisson(Tmax / interval_mean_period))
-        t_windows = rand(Distributions.Uniform(0, Tmax), n_windows)
+        t = 0.0
+        is_sync = rand(Distributions.Uniform()) > 0.5
 
-        # add starting point
-        if !(0.0 in t_windows)
-            push!(t_windows, 0.0)
-        end
-        # add endpoint
-        if !(Tmax in t_windows)
-            push!(t_windows, Tmax)
-        end
+        while t < Tmax
 
-        sort!(t_windows)   
+            block_duration = rand(Distributions.Exponential(interval_mean_period)) 
+            t_start = t
+            t_end = min(Tmax, t_start + block_duration)
+            # println(t_end)
 
-        SYNC = rand(Distributions.Uniform()) > 0.5
-
-        for (t_start, t_end) in zip(@view(t_windows[1:end-1]), @view(t_windows[2:end]))
-
-            if SYNC
-                n_sampling_points_sync = rand(Distributions.Poisson((t_end - t_start) * nu_glu))
-                mastersample = rand(Distributions.Uniform(t_start, t_end), n_sampling_points_sync)
+            if is_sync
+                mastersample = poisson_point_process(t_end - t_start, nu_glu) .+ t_start
                 
-                jitters = rand(Distributions.Uniform(0, sync_window / 1000), (n_sampling_points_sync, N_sync))
+                jitters = rand(Distributions.Uniform(0, sync_window / 1000), (length(mastersample), N_sync))
 
                 timepoints_sync = vec(mastersample .+ jitters)
-                indices_sync = repeat(1:N_sync, inner = n_sampling_points_sync)
+                append!(timepoints, timepoints_sync)
+
+                indices_sync = repeat(1:N_sync, inner = length(mastersample))
+                append!(indices, indices_sync)
             else
-                n_sampling_points_sync = rand(Distributions.Poisson((t_end - t_start) * nu_glu), N_sync)
-
-                timepoints_sync = rand(Distributions.Uniform(t_start, t_end), sum(n_sampling_points_sync))
-
-                indices_sync = Vector{Int64}(undef, sum(n_sampling_points_sync))
-                k = 1
-                for (i, n_points) in enumerate(n_sampling_points_sync)
-                    indices_sync[k:k + n_points - 1] .= i
-                    k += n_points
+                for n in 1:N_sync
+                    spikes = poisson_point_process(t_end - t_start, nu_glu) .+ t_start
+                    append!(timepoints, spikes)
+                    append!(indices, fill(n, length(spikes)))
                 end
             end
 
-            SYNC = !SYNC
-            append!(timepoints, timepoints_sync)
-            append!(indices, indices_sync)
-
+            is_sync = !is_sync
+            t = t_end
         end
 
     end
@@ -118,11 +96,15 @@ function poisson_point_process(Tmax::Float64, rate::Float64)
 
     exponential_dist = Distributions.Exponential(1 / rate)
 
-    T = []
+    T = Float64[]
     T_i = 0.0
     while T_i < Tmax
-        append!(T, T_i)
-        T_i = T[end] + rand(exponential_dist)
+        T_i += rand(exponential_dist)
+        if T_i < Tmax
+            push!(T, T_i)
+        else
+            break
+        end
     end
 
     return T
