@@ -20,6 +20,9 @@ Generate input spike trains.
 
 Array holding the spike times and an array holding the indices of the neurons spiking
 """
+
+#TODO this needs to be redone
+# see https://www.math.uchicago.edu/~may/VIGRE/VIGRE2010/REUPapers/Mcquighan.pdf on how to sample Poisson point process
 function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64)
 
     N_sync = floor(Int64, N * N_s)
@@ -72,7 +75,7 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
                 jitters = rand(Distributions.Uniform(0, sync_window / 1000), (n_sampling_points_sync, N_sync))
 
                 timepoints_sync = vec(mastersample .+ jitters)
-                indices_sync = repeat(1:N_sync, n_sampling_points_sync)
+                indices_sync = repeat(1:N_sync, inner = n_sampling_points_sync)
             else
                 n_sampling_points_sync = rand(Distributions.Poisson((t_end - t_start) * nu_glu), N_sync)
 
@@ -95,4 +98,32 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
     end
 
     return timepoints, indices 
+end
+
+"""
+    poisson_point_process(Tmax::Float64, rate::Float64)
+
+Sample from a Poisson process up to Tmax with a defined rate
+
+### Input
+
+- `Tmax` -- maximum time in seconds 
+- `rate` -- rate in Hz 
+
+### Output
+
+Array holding the sampled times
+"""
+function poisson_point_process(Tmax::Float64, rate::Float64)
+
+    exponential_dist = Distributions.Exponential(1 / rate)
+
+    T = []
+    T_i = 0.0
+    while T_i < Tmax
+        append!(T, T_i)
+        T_i = T[end] + rand(exponential_dist)
+    end
+
+    return T
 end
