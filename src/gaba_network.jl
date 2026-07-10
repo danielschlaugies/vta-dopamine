@@ -50,39 +50,17 @@ function gaba!(du, u, p::GABANetworkParameters, t)
     v = @view u[:, 1]
     n = @view u[:, 2]
     h = @view u[:, 3]
-    # v, n, h = u
+        # external current
+    I_add = 1
 
-    # m = alpha_m.(v) ./ (alpha_m.(v) .+ beta_m.(v))
-    # I_Na = p.g_bar_Nag .* m .* m .* m .* h .* (p.E_Na .- v)
-
-    # nsq = n .* n
-    # I_K = p.g_bar_Kg .* nsq .* nsq .* (p.E_K .- v)
-
-    # I_l = p.g_lg .* (p.E_lg .- v)
-
-    # external current
-    I_add = 1.1
-
-    v_average = sum(v) ./ p.N
+    v_total = sum(v)
 
     #dv/dt
     dv = @view du[:, 1]
-    # @. dv = p.g_bar_Nag * (alpha_m(v) / (alpha_m(v) + beta_m(v)))^3 * h *(p.E_Na - v) +
-    #     (p.g_bar_Kg * n^4 * (p.E_K - v)) +
-    #     (p.g_lg * (p.E_lg - v)) +
-    #     #TODO: not sure about sign in electrical coupling
-    #     (p.g_el * (v_average - v)) +
-    #     I_add
-
-    # dv .= I_Na .+ I_K .+ I_l .+ I_add
-
     #dn/dt
     dn = @view du[:, 2]
-    # dn .= alpha_n.(v) .* (1 .- n) .- beta_n.(v) .* n
-
     #dh/dt
     dh = @view du[:, 3]
-    # dh .= alpha_h.(v) .* (1 .- h) .- beta_h.(v) .* h
 
     @inbounds for i in 1:p.N
         vi = v[i]
@@ -94,7 +72,8 @@ function gaba!(du, u, p::GABANetworkParameters, t)
 
         dv[i] = p.g_bar_Nag * (m_inf)^3 * hi * (p.E_Na - vi) +
             (p.g_bar_Kg * (ni)^4 * (p.E_K - vi)) + 
-            (p.g_el * (v_average -vi)) + 
+            (p.g_lg[i] * (p.E_lg - vi)) + 
+            (p.g_el * (v_total -p.N * vi)) + 
             I_add
 
         dn[i] = alpha_n(vi) * (1 - ni) - beta_n(vi) * ni
@@ -132,7 +111,6 @@ v_init = -40.0
 
 u0 = zeros(p.N, 3)
 u0[:, 1] .= v_init .+ rand(Distributions.Uniform(-20, 20), N)
-# u0[1, :] = [-40.0, 20.0]
 u0[:, 2] .= n_steady.(u0[:, 1])
 u0[:, 3] .= h_steady.(u0[:, 1])
 # tspan = (0, 5000)
@@ -145,4 +123,5 @@ sol = DE.solve(prob)
 # print(sol)
 
 plt = Plots.plot(sol, idxs = [1, 4, 7])
+# plt = Plots.plot(sol, idxs = [1])
 display(plt)
