@@ -1,12 +1,24 @@
 include("glu_spikes.jl")
+include("utils.jl")
+
 import Plots
 import Random
 
+ENV["QT_QPA_PLATFORM"] = "xcb"
+
 Random.seed!(1234)
 
-times_sync, indices_sync = glu_spikes(50, 100.0, 4.0, 0.28, 4.0, 5.0)
-spikes_sync = Plots.scatter(
-    times_sync, indices_sync,
+N::Int64 = 50
+Tmax::Float64 = 100.0
+nu_glu::Float64 = 4.0
+interval_mean::Float64 = 4.0
+window_length::Float64 = 5.0
+bin_width::Float64 = 50.0
+
+times_sync, indices_sync = glu_spikes(N, Tmax, nu_glu, 0.28, interval_mean, window_length)
+rate_sync, bins_sync = firing_rate_population(times_sync, bin_width, length(unique(indices_sync)))
+
+glu_plots_style = (
     xlabel = "Time (s)",
     ylabel = "Glu unit",
     legend = false,
@@ -15,9 +27,45 @@ spikes_sync = Plots.scatter(
     grid = false,
     framestyle=:box,
     mc=:white,
-    ms = 3,
-    ma = 0.75
+    ms = 1.5,
+    ma = 0.75,
+    # size = (800, 400)
+)
+
+rate_plots_style = (
+    xlabel = "Time (s)",
+    ylabel = "Glu firing rate (Hz)",
+    ylim = (0, 25),
+    xlim = (0, 100),
+    legend = false,
+    grid = false,
+)
+
+plot_spikes_sync = Plots.scatter(
+    times_sync, indices_sync;
+    glu_plots_style...,
+    title = "High synchrony"
+)
+plot_rate_sync = Plots.plot(
+    bins_sync[2:end], rate_sync;
+    rate_plots_style...
 )
 
 
-display(spikes_sync)
+times_async, indices_async = glu_spikes(N, Tmax, nu_glu, 0.0, interval_mean, window_length)
+
+rate_async, bins_async = firing_rate_population(times_async, bin_width, length(unique(indices_sync)))
+
+plot_spikes_async = Plots.scatter(
+    times_async, indices_async;
+    glu_plots_style...,
+    title = "Low synchrony"
+)
+plot_rate_async = Plots.plot(
+    bins_async[2:end], rate_async;
+    rate_plots_style...
+)
+
+p = Plots.plot(plot_spikes_async, plot_spikes_sync, plot_rate_async,plot_rate_sync)
+Plots.savefig(p, "figure_1_B.svg")
+display(p)
