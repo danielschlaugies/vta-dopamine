@@ -1,4 +1,8 @@
+module Glu
+
 import Distributions
+
+export glu_spikes
 
 #TODO set seed
 
@@ -108,4 +112,6 @@ function poisson_point_process(Tmax::Float64, rate::Float64)
     end
 
     return T
+end
+
 end
