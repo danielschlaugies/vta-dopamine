@@ -1,3 +1,7 @@
+module Utils
+
+export firing_rate_population
+
 """
     firing_rate_population(spike_times::Array{Float64}, bin_width::Float64, population_size::Int64=1)
 
@@ -29,4 +33,8 @@ function firing_rate_population(spike_times::Array{Float64}, bin_width::Float64,
     edges = (0:N) .* bin_width_s
 
     return hist ./ bin_width_s ./ population_size, edges
+end
+
+
+
 end
