@@ -19,8 +19,8 @@ const g_bar_sNa = 0.13::Float64         # Maximal subthreshold sodium conductanc
 const g_bar_Na = 50.0::Float64          # Maximal sodium conductance on DA neuron
 const g_bar_Nag = 22.0::Float64         # Maximal sodium conductance on GABA neuron
 const g_bar_Kg = 7.0::Float64           # Maximal potassium conductance on GABA neuron
-const b_bar_AMPA_GABA = 0.8::Float64    # AMPA conductance on GABA neurons
-const b_bar_NMDA_GABA = 0.5::Float64    # NMDA conductance on GABA neurons
+const g_bar_AMPA_GABA = 0.8::Float64    # AMPA conductance on GABA neurons
+const g_bar_NMDA_GABA = 0.5::Float64    # NMDA conductance on GABA neurons
 const g_el = 0.02::Float64              # Gap junction coupling between GABA neurons
 const g_bar_NMDA_DA = 18.0::Float64     # Maximal NMDA conductance on DA neuron
 
@@ -63,10 +63,10 @@ const P_M_g_GABA = 4.8::Float64         # GABA maximal conductance at 3 g/kg EtO
 
 @inline g_GABA(x) = P_0_g_GABA + (P_M_g_GABA - P_0_g_GABA) / (1 + exp(-(x - 0.8) / 0.1))
 
-mutable struct DynamicModelState
-    cumulative_signal::Float64          # in the paper this is called Q(t),
-                                        # but this clashes with the name of one of the helper functions of the DA neurons
-end
+# mutable struct DynamicModelState
+#     cumulative_signal::Float64          # in the paper this is called Q(t),
+#                                         # but this clashes with the name of one of the helper functions of the DA neurons
+# end
 
 struct ModelParameters
     N_DA::Int64                         # number of DA neurons
@@ -82,7 +82,7 @@ struct ModelParameters
 
     EtOH::Float64                       # alcohol concentration in g/kg
 
-    dynamic_state::DynamicModelState
+    # dynamic_state::DynamicModelState
 end
 
 end
