@@ -29,10 +29,12 @@ where we assume $r ~ cal(U)(0, 1)$.
 === Glu Input Neurons
 
 == Synaptic Inputs
+generate spiking times with `glu_spikes` function and set cumulative signal in `DynamicModelState` accordingly by using `PresetTimeCallback`s
 
 == Small Circuit without EtOH
 
 == Include Dopamine
+use `VectorContinuousCallback` to detect spiking DA neurons and add to $dif "DA"_i / dif t$, in @Morozova2016 $"DA"_max = 0.1 mu"M"$
 
 == EtOH Mechanisms
 
@@ -49,7 +51,8 @@ where we assume $r ~ cal(U)(0, 1)$.
     datetime(day: 7, month: 7, year: 2026).display(), [Implemented DA neuron with only intrinsic currents as in appendix of @diVolo2019, however with opposite sign of $V$ in $alpha_m, beta_m, alpha_h$ and $beta_h$\ DA neuron seems to only work when $g_l$ is in range $[0.13, 0.22]$, but not with $g_l = 0.23$\ Added initial version of GABA network with electric coupling],
     datetime(day: 8, month: 7, year: 2026).display(), [Refactored glue spike time generation to Julia code, added method to sample Poisson point process\ started to reproduce Figure 1 (B) (in Julia) of @diVolo2019],
     datetime(day: 9, month: 7, year: 2026).display(), [Wrote letter of motivation for the internship],
-    datetime(day: 10, month: 7, year: 2026).display(), [Completely reproduced Figure 1 B of @Morozova2016 in Julia,\ coded parameters module]
+    datetime(day: 10, month: 7, year: 2026).display(), [Completely reproduced Figure 1 B of @Morozova2016 in Julia,\ coded parameters module],
+    datetime(day: 13, month: 7, year: 2026).display(), [started work on equations module which gathers complete model]
   )
 ) <progress>
 
