@@ -1,12 +1,22 @@
 module Equations
 
+export system!
+export m_DA_steady, h_DA_steady, Q_steady
+export n_steady, h_GABA_steady
+
+
 include("parameters.jl")
 
 ### constants
 # see Morozova Matlab implementation for choice of these, respectively Morozova 2016 paper
 const EPS = 1e-5::Float64
+
 const K = 160.0::Float64
+
 const DA_max = 0.1::Float64     # maximum amount of DA released per spike, in mu M
+const V_max = 0.004::Float64    # maximal rate of DA uptake in mu M / ms
+const K_m = 0.2::Float64        # mu M
+
 const beta = 0.00023::Float64   # used in dCa/dt calculation
 const r = 0.2::Float64
 const zF = 0.019298::Float64    # valence of calcium times Faraday's constant
@@ -33,12 +43,15 @@ end
     end
 end
 @inline beta_m_DA(v) = 4.0 * exp(-v / 18.0)
+m_DA_steady(v) = alpha_m_DA(v) / (alpha_m_DA(v) + beta_m_DA(v))
 
 @inline alpha_h_DA(v) = 0.07 * exp(-v / 20.0) 
 @inline beta_h_DA(v) = 1.0 / (exp((30.0 - v) / 10.0) + 1.0)
+h_DA_steady(v) = alpha_h_DA(v) / (alpha_h_DA(v) + beta_h_DA(v))
 
 @inline Q(v) = 1.0 / (1.0 + exp((v + 70.0) / 10.0))
 @inline tau_q(v) = 320.0 + 1850.0 * exp(-(v + 80.0) / 18.0)
+Q_steady = Q
 
 
 ### helper functions for GABA neurons
@@ -53,6 +66,7 @@ end
 
 @inline alpha_h_GABA(v) = 0.01 * exp(-(v + 47.0) / 18.0)
 @inline beta_h_GABA(v) = 1.0 / (1.0 + exp(-(v + 23.0) / 10.0))
+h_GABA_steady(v) = alpha_h_GABA(v) / (alpha_h_GABA(v) + beta_h_GABA(v))
 
 @inline function alpha_n(v)
     if abs(v + 29.0) > EPS
@@ -61,7 +75,8 @@ end
         return 0.01 * EPS / (1.0 - exp(-EPS / 10.0))
     end
 end
-@inline beta_n_GABA(v) = 0.0875 * exp(-(v + 39.0) / 80.0)
+@inline beta_n(v) = 0.0875 * exp(-(v + 39.0) / 80.0)
+n_steady(v) = alpha_n(v) / (alpha_n(v) + beta_n(v))
 
 
 ### general helper functions
@@ -73,13 +88,11 @@ end
 ### ODE Function
 # TODO: unfinished so far
 # for individual DA neuron, the currents I_AMPA, I_NMDA and I_GABA are missing
-# for individual DA neuron, the differential equations for s_act_AMPA, s_des_AMPA, s_act_NMDA are missing
-# for individual DA neuron, the differential equation for dopamine is missing, as well as the population dopamine
-
+# synaptic currents for GABA neurons are missing too
 """
     system!(du, u, p::Parameters.ModelParameters, t) 
 
-Model's ODE function, uses ComponentArrays to distinguish between GABA and DA neurons.
+Model's ODE function, uses ComponentArrays to distinguish between GABA and DA neurons and synaptic dynamics.
 
 ### Input
 
@@ -93,23 +106,29 @@ Model's ODE function, uses ComponentArrays to distinguish between GABA and DA ne
 None
 """
 function system!(du, u, p::Parameters.ModelParameters, t)
-    # EtOH dependent conductances
+    ### EtOH dependent conductances
     g_h = Parameters.g_h(p.EtOH)
     g_GIRK = Parameters.g_GIRK(p.EtOH)
     g_AMPA_DA = Parameters.g_AMPA_DA(p.EtOH)
     g_GABA = Parameters.g_GABA(p.EtOH)
 
-    # synaptic input
+    ### synaptic input and dynamics
     j = j(p.dynamic_state.cumulative_signal)
+    du.s_act_AMPA = j * (1.0 - u.s_act_AMPA) / Parameters.tau_act - (1.0 - j) * u.s_act_AMPA / Parameters.tau_deact
+    du.s_act_NMDA = j * (1.0 - u.s_act_NMDA) / Parameters.tau_nact - (1.0 - j) * u.s_act_NMDA / Parameters.tau_ndeact
+    du.s_des_AMPA = (1.0 - j) * (1.0 - u.s_des_AMPA) / Parameters.tau_desrel - j * u.s_des_AMPA / Parameters.tau_des
+
+    p_AMPA = u.s_act_AMPA * u.s_des_AMPA
+    p_NMDA = u.s_act_NMDA
 
     ### DA neurons
-    # TODO add activation and desensitization for AMPA and NMDA
     v_DA = @view u.da[:, 1]
     Ca = @view u.da[:, 2]
     S_D2 = @view u.da[:, 3]
     m_DA = @view u.da[:, 4]
     h_DA = @view u.da[:, 5]
     q = @view u.da[:, 6]
+    DA = @view u.da[:, 7]
 
     dv_DAdt = @view du.da[:, 1]
     dCadt = @view du.da[:, 2]
@@ -117,15 +136,16 @@ function system!(du, u, p::Parameters.ModelParameters, t)
     dm_DAdt = @view du.da[:, 4]
     dh_DAdt = @view du.da[:, 5]
     dqdt = @view du.da[:, 6]
+    dDAdt = @view du.da[:, 7]
 
-    # TODO: add @inbounds
-    for i in 1:p.N_DA
+    @inbounds for i in 1:p.N_DA
         v_i = v_DA[i]
         Ca_i = Ca[i]
         S_D2_i = S_D2[i]
         m_i = m_DA[i]
         h_i = h_DA[i]
         q_i = q[i]
+        DA_i = DA[i]
 
 
         g_K = Parameters.g_bar_K / (1.0 + exp(-(v_i + 10.0) / 7.0))
@@ -153,6 +173,8 @@ function system!(du, u, p::Parameters.ModelParameters, t)
             0.0 +                                       # TODO: I_NMDA
             0.0                                         # TODO: I_GABA
 
+        dv_DAdt[i] /= Parameters.c_m
+
         dCadt[i] = (2 * beta / r) * ((g_Ca + 0.1 * p.g_l[i]) * (Parameters.E_Ca - v_i) / zF - P_Ca * Ca_i)
 
         dS_D2dt[i] = (1.0 - S_D2_i) / 500.0
@@ -163,11 +185,44 @@ function system!(du, u, p::Parameters.ModelParameters, t)
         # TODO: double check as this is different than whats written in the appendix of the paper, however this solution is stable around the equilibrium
         dqdt[i] = (Q(v_i) - q_i) / tau_q(v_i)
 
+        dDAdt[i] = -DA_i * V_max / (K_m + DA_i)
+
     end
 
     ### GABA neurons
+    v_GABA = @view u.gaba[:, 1]
+    n = @view u.gaba[:, 2]
+    h_GABA = @view u.gaba[:, 3]
+    GABA = @view u.gaba[:, 4]
 
+    dv_GABAdt = @view du.gaba[:, 1]
+    dndt = @view du.gaba[:, 2]
+    dh_GABAdt = @view du.gaba[:, 3]
+    dGABAdt = @view du.gaba[:, 4]
 
+    v_GABA_total = sum(v_GABA)
+
+    @inbounds for i in 1:p.N_GABA
+        v_i = v_GABA[i]
+        n_i = n[i]
+        h_i = h_GABA[i]
+        GABA_i = GABA[i]
+
+        am = alpha_m_GABA(v_i)
+        m = am / (am + beta_m_GABA(v_i))
+
+        dv_GABAdt[i] = Parameters.g_bar_Nag * m^3 * h_i * (Parameters.E_Na - v_i) +
+            Parameters.g_bar_Kg * n_i^4 * (Parameters.E_K - v_i) +
+            p.g_gl[i] * (Parameters.E_lg - v_i) +
+            Parameters.g_el * (v_GABA_total - p.N_GABA * v_i) +
+            0.0             # TODO: add (external) synaptic currents
+
+        dndt[i] = alpha_n(v_i) * (1.0 - n_i) - beta_n(v_i) * n_i
+        dh_GABAdt[i] = alpha_h_GABA(v_i) * (1.0 - h_i) - beta_h_GABA(v_i) * h_i
+
+        g_spike = 1.0 / (1.0 + exp(-v_i / 2.0))
+        dGABAdt[i] = g_spike * (1.0 - GABA) / Parameters.tau_gact - (1.0 - g_spike) * GABA / Parameters.tau_gdeact
+    end
     
 
 end
