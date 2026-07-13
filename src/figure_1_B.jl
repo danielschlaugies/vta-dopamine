@@ -15,8 +15,8 @@ interval_mean::Float64 = 4.0
 window_length::Float64 = 5.0
 bin_width::Float64 = 50.0
 
-times_sync, indices_sync = glu_spikes(N, Tmax, nu_glu, 0.28, interval_mean, window_length)
-rate_sync, bins_sync = firing_rate_population(times_sync, bin_width, length(unique(indices_sync)))
+times_sync, indices_sync = Glu.glu_spikes(N, Tmax, nu_glu, 0.28, interval_mean, window_length)
+rate_sync, bins_sync = Utils.firing_rate_population(times_sync, bin_width, length(unique(indices_sync)))
 
 glu_plots_style = (
     xlabel = "Time (s)",
@@ -52,9 +52,9 @@ plot_rate_sync = Plots.plot(
 )
 
 
-times_async, indices_async = glu_spikes(N, Tmax, nu_glu, 0.0, interval_mean, window_length)
+times_async, indices_async = Glu.glu_spikes(N, Tmax, nu_glu, 0.0, interval_mean, window_length)
 
-rate_async, bins_async = firing_rate_population(times_async, bin_width, length(unique(indices_sync)))
+rate_async, bins_async = Utils.firing_rate_population(times_async, bin_width, length(unique(indices_sync)))
 
 plot_spikes_async = Plots.scatter(
     times_async, indices_async;
