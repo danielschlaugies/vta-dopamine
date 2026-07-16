@@ -35,7 +35,7 @@ end
 
 function gaba!(du, u, p, t)
 
-    v, n, h = u
+    v, n, h, GABA = u
 
     m = alpha_m(v) / (alpha_m(v) + beta_m(v))
 
@@ -52,6 +52,10 @@ function gaba!(du, u, p, t)
     #dh/dt
     du[3] = alpha_h(v) * (1 - h) - beta_h(v) * h
 
+    #dGABA/dt
+    g_spike = 1.0 / (1.0 + exp(-v / 2.0))
+    du[4] = g_spike * (1 - GABA) / Parameters.tau_gact - (1.0 - g_spike) * GABA / Parameters.tau_gdeact
+
 end
 
 
@@ -61,11 +65,11 @@ h_steady(v) = alpha_h(v) / (alpha_h(v) + beta_h(v))
 # initial conditions for v taken from Matlab implementation of Morozova 2016
 v_init = -40.0
 
-u0 = [v_init, n_steady(v_init), h_steady(v_init)]
+u0 = [v_init, n_steady(v_init), h_steady(v_init), 0]
 tspan = (0, 1000)
 
 prob = DE.ODEProblem(gaba!, u0, tspan, ())
 sol = DE.solve(prob)
 
 
-plt = Plots.plot(sol, idxs = [1])
+plt = Plots.plot(sol, idxs = [1], label ="V [mV]", xlabel ="Time [ms]", title ="single GABA neuron without external currents")
