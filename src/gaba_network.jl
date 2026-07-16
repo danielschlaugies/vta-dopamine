@@ -2,26 +2,11 @@ import OrdinaryDiffEq as DE
 import Distributions
 import Plots
 
-using BenchmarkTools
+include("parameters.jl")
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
-struct GABANetworkParameters
-    N::Int64
-    c_m::Float64
-
-    g_bar_Nag::Float64
-    g_bar_Kg::Float64
-    g_lg::Vector{Float64} # this varies between GABA neurons by 0.05 + 0.05 (r - 0.5), where r ~ U(0, 1), g_lg is an array of length N
-    g_el::Float64
-
-    E_Na::Float64
-    E_K::Float64
-    E_lg::Float64
-end
-
 const EPS = 1e-5
-
 
 @inline function alpha_m(v)
     if abs(v + 30) > EPS
@@ -32,7 +17,7 @@ const EPS = 1e-5
 end
 @inline beta_m(v) = 4 * exp(-(v + 55) / 18)
 
-@inline alpha_h(v) = 0.01 * exp(-(v + 47) / 18)
+@inline alpha_h(v) = 0.07 * exp(-(v + 53) / 20)
 @inline beta_h(v) = 1 / (1 + exp(-(v + 23) / 10))
 
 @inline function alpha_n(v)
@@ -44,14 +29,14 @@ end
 end
 @inline beta_n(v) = 0.0875 * exp(-(v + 39) / 80)
 
+const N = 50  # number of neurons
 
-function gaba!(du, u, p::GABANetworkParameters, t)
+function gaba!(du, u, p, t)
 
     v = @view u[:, 1]
     n = @view u[:, 2]
     h = @view u[:, 3]
-        # external current
-    I_add = 1
+    GABA = @view u[:, 4]
 
     v_total = sum(v)
 
@@ -61,67 +46,57 @@ function gaba!(du, u, p::GABANetworkParameters, t)
     dn = @view du[:, 2]
     #dh/dt
     dh = @view du[:, 3]
+    #dGABA/dt
+    dGABA = @view du[:, 4]
 
-    @inbounds for i in 1:p.N
+
+    @inbounds for i in 1:N
         vi = v[i]
         ni = n[i]
         hi = h[i]
+        GABA_i = GABA[i]
 
         am = alpha_m(vi)
         m_inf = am / (am + beta_m(vi))
 
-        dv[i] = p.g_bar_Nag * (m_inf)^3 * hi * (p.E_Na - vi) +
-            (p.g_bar_Kg * (ni)^4 * (p.E_K - vi)) + 
-            (p.g_lg[i] * (p.E_lg - vi)) + 
-            (p.g_el * (v_total -p.N * vi)) + 
-            I_add
+        g_lg_i = p[i]
+
+        dv[i] = Parameters.g_bar_Nag * (m_inf)^3 * hi * (Parameters.E_Na - vi) +
+            (Parameters.g_bar_Kg * (ni)^4 * (Parameters.E_K - vi)) + 
+            (g_lg_i * (Parameters.E_lg - vi)) + 
+            # TODO: double check which version was intended, with first one neurons are almost perfectly synchronised
+            # (Parameters.g_el * (v_total - N * vi)) 
+            (Parameters.g_el * (v_total / N - vi)) 
 
         dn[i] = alpha_n(vi) * (1 - ni) - beta_n(vi) * ni
 
         dh[i] = alpha_h(vi) * (1 - hi) - beta_h(vi) * hi
 
+        g_spike = 1.0 / (1.0 + exp(-vi / 2.0))
+        dGABA[i] = g_spike * (1.0 - GABA_i) / Parameters.tau_gact - (1.0 - g_spike) * GABA_i / Parameters.tau_gdeact
+
     end
-    
 
 end
 
-const N = 100  # number of neurons
-
-const p = GABANetworkParameters(
-    N,
-
-    1.0,
-    
-    22.0,
-    7.0,
-
-    0.05 .+ 0.05 .* (rand(Distributions.Uniform(), N) .- 0.5), #g_lg
-    0.02,
-
-    55.0,
-    -90.0,
-    -51.0
-)
 
 n_steady(v) = alpha_n(v) / (alpha_n(v) + beta_n(v))
 h_steady(v) = alpha_h(v) / (alpha_h(v) + beta_h(v))
 
 # initial conditions for v taken from Matlab implementation of Morozova 2016
-v_init = -40.0
-
-u0 = zeros(p.N, 3)
-u0[:, 1] .= v_init .+ rand(Distributions.Uniform(-20, 20), N)
+u0 = zeros(N, 4)
+u0[:, 1] .= rand(Distributions.Uniform(-90.0, -60.0), N)
 u0[:, 2] .= n_steady.(u0[:, 1])
 u0[:, 3] .= h_steady.(u0[:, 1])
-# tspan = (0, 5000)
-tspan = (0, 1000)
+tspan = (0, 500)
 
-prob = DE.ODEProblem(gaba!, u0, tspan, p)
+g_lg = 0.05 .+ 0.05 .* (rand(Distributions.Uniform(), N) .- 0.5)
+
+prob = DE.ODEProblem(gaba!, u0, tspan, g_lg)
 sol = DE.solve(prob)
-# @btime DE.solve(prob);
 
-# print(sol)
+p1 = Plots.plot(sol, vars=(0, 1), label = "V_1 [mV]", xlabel = "Time [ms]")
+p2 = Plots.plot(sol, vars=(0, 2), label = "V_2 [mV]", xlabel = "Time [ms]")
+p3 = Plots.plot(sol, vars=(0, 3), label = "V_3 [mV]", xlabel = "Time [ms]")
 
-plt = Plots.plot(sol, idxs = [1, 4, 7])
-# plt = Plots.plot(sol, idxs = [1])
-display(plt)
+plt = Plots.plot(p1, p2, p3, layout = (3, 1), link=:x)
