@@ -61,6 +61,7 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
                 jitters = rand(Distributions.Uniform(0, sync_window / 1000), (length(mastersample), N_sync))
 
                 timepoints_sync = vec(mastersample .+ jitters)
+                # timepoints_sync = mastersample .+ zeros(length(mastersample), N_sync)
                 append!(timepoints, timepoints_sync)
 
                 indices_sync = repeat(1:N_sync, inner = length(mastersample))
