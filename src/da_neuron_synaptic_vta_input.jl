@@ -1,5 +1,7 @@
 import OrdinaryDiffEq as DE
 import Plots
+import OrdinaryDiffEqLowOrderRK
+import DiffEqCallbacks as CB
 
 include("parameters.jl")
 include("glu_spikes.jl")
@@ -53,24 +55,24 @@ end
 @inline Q(v) = 1 / (1 + exp((v + 70) / 10))
 @inline tau_q(v) = 320 + 1850 * exp(-(v + 80) / 18)
 
-Tmax = 20_000.0 # in ms
-nu_glu = 4.0
-N_s = 0.0
+### SIMULATION PARAMETERS
+Tmax = 200_000.0 # in ms
+nu_glu = 50.0
+N_s = 0.12
+
 spikes, indices = Glu.glu_spikes(50, Tmax / 1000, nu_glu, N_s, 4.0, 5.0)
 spikes *= 1000
 sort!(spikes)
 
-function cum_signal(t)
-    low_idx = searchsortedfirst(spikes, t - 1.0)
-    high_idx = searchsortedlast(spikes, t)
-
-    return Float64(high_idx - low_idx + 1)
+spike_bins = Glu.bin_spike_counts(spikes, Tmax)
+function update_glu_count!(integrator) 
+    bin = clamp(floor(Int, integrator.t) + 1, firstindex(spike_bins), lastindex(spike_bins))
+    integrator.u[10] = spike_bins[bin]
 end
-
 
 function da!(du, u, p, t)
 
-    v, Ca, S_D2, m, h, q, s_act_AMPA, s_des_AMPA, s_act_NMDA = u
+    v, Ca, S_D2, m, h, q, s_act_AMPA, s_des_AMPA, s_act_NMDA, cumulative_signal = u
 
     p_AMPA = s_act_AMPA * s_des_AMPA
     p_NMDA = s_act_NMDA
@@ -114,7 +116,7 @@ function da!(du, u, p, t)
     du[6] = (Q(v) - q) / tau_q(v)
 
 
-    j = 1.0 / (1.0 + exp(-(cum_signal(t) - 9.0) / 1.3))
+    j = 1.0 / (1.0 + exp(-(cumulative_signal - 9.0) / 1.3))
 
     # s_act_AMPA
     du[7] = j * (1.0 - s_act_AMPA) / Parameters.tau_act - (1.0 - j) * s_act_AMPA / Parameters.tau_deact
@@ -125,6 +127,10 @@ function da!(du, u, p, t)
     # s_act_NMDA
     du[9] = j * (1.0 - s_act_NMDA) / Parameters.tau_nact - (1.0 - j) * s_act_NMDA / Parameters.tau_ndeact
 
+
+    # cumulative signal 
+    du[10] = 0.0
+
 end
 
 
@@ -134,21 +140,22 @@ v_init = -60.0
 m_steady(v) = alpha_m(v) / (alpha_m(v) + beta_m(v))
 h_steady(v) = alpha_h(v) / (alpha_h(v) + beta_h(v))
 
-u0 = [v_init, 40.0, 1.0, m_steady(v_init), h_steady(v_init), Q(v_init), 0.0, 1.0, 0.0]
+u0 = [v_init,
+    40.0, # Ca 
+    1.0, # S_D2
+    m_steady(v_init), h_steady(v_init), Q(v_init), 0.0, 1.0, 0.0, 0.0]
 tspan = (0, Tmax)
 
 prob = DE.ODEProblem(da!, u0, tspan, ())
 
-tstops = vcat(spikes, spikes .+ 1.0)
-tstops = sort(unique(tstops))
-tstops = filter(t -> 0.0 < t < Tmax, tstops)
-
-sol = DE.solve(prob, DE.AutoTsit5(DE.Rosenbrock23()); tstops = tstops)
+spike_callback = CB.PresetTimeCallback(1.0:Tmax, update_glu_count!)
+sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(); dt = 0.02, saveat = 0.25, callback = spike_callback)
 
 # plt = Plots.plot(sol, idxs = [1, 2], label = ["v [mV]" "Ca [mu M]"], xlabel="Time [ms]")
-plt = Plots.plot(sol, idxs = [1], label = "v [mV]", xlabel="Time [ms]")
-display(plt)
+# plt = Plots.plot(sol, idxs = [1], label = "v [mV]", xlabel="Time [ms]")
+# plt = Plots.plot(sol, idxs = [9], label = "P_NMDA", xlabel="Time [ms]")
+# plt = Plots.plot(sol.t, sol[7, :] .* sol[8, :], label = "P_AMPA", xlabel="Time [ms]")
+# display(plt)
 
-uu = [s[1] for s in sol.u]
-avg_fr = Utils.average_spike_frequency(sol.t / 1000, uu, -40.0)
-println("nu_glu: $nu_glu, N_s: $N_s, average frequency: $avg_fr")
+avg_fr = Utils.average_spike_frequency(sol.t / 1000, sol[1, :], -40.0)
+println("nu_glu: $nu_glu Hz, N_s: $N_s, average frequency: $avg_fr Hz")

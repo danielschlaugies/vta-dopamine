@@ -1,4 +1,6 @@
 import OrdinaryDiffEq as DE
+import DiffEqCallbacks as CB
+import OrdinaryDiffEqLowOrderRK
 import Distributions
 import Plots
 
@@ -34,23 +36,25 @@ end
 const N = 50  # number of neurons
 
 Tmax = 2000.0 # in ms
-nu_glu = 4.0
-N_s = 0.0
+nu_glu = 20.0
+N_s = 0.14
 spikes, indices = Glu.glu_spikes(50, Tmax / 1000, nu_glu, N_s, 4.0, 5.0)
 spikes *= 1000
 sort!(spikes)
 
-function Q(t)
-    low_idx = searchsortedfirst(spikes, t - 1.0)
-    high_idx = searchsortedlast(spikes, t)
+spike_bins = Glu.bin_spike_counts(spikes, Tmax)
 
-    return Float64(high_idx - low_idx + 1)
+function update_glu_count!(integrator) 
+    bin = clamp(floor(Int, integrator.t) + 1, firstindex(spike_bins), lastindex(spike_bins))
+    integrator.u[4] = spike_bins[bin]
 end
 
-
 function gaba!(du, u, p, t)
+    # synaptic input
+    cumulative_signal = u[4]
+    du[4] = 0.0
 
-    j = 1.0 / (1.0 + exp(-(Q(t) - 9.0) / 1.3))
+    j = 1.0 / (1.0 + exp(-(cumulative_signal - 9.0) / 1.3))
 
     # s_act_AMPA
     s_act_AMPA = u[1]
@@ -68,8 +72,10 @@ function gaba!(du, u, p, t)
 
     p_NMDA = s_act_NMDA
 
-    u_matrix = reshape(@view(u[4:end]), N, 4)
-    du_matrix = reshape(@view(du[4:end]), N, 4)
+    
+
+    u_matrix = reshape(@view(u[5:end]), N, 4)
+    du_matrix = reshape(@view(du[5:end]), N, 4)
 
     v = @view u_matrix[:, 1]
     n = @view u_matrix[:, 2]
@@ -125,12 +131,14 @@ n_steady(v) = alpha_n(v) / (alpha_n(v) + beta_n(v))
 h_steady(v) = alpha_h(v) / (alpha_h(v) + beta_h(v))
 
 # initial conditions for v taken from Matlab implementation of Morozova 2016
-u0 = zeros(3 + N * 4)
+u0 = zeros(4 + N * 4)
 u0[1] = 0.0
 u0[2] = 1.0
 u0[3] = 0.0
 
-u00 = reshape(@view(u0[4:end]), N, 4)
+u0[4] = 0.0
+
+u00 = reshape(@view(u0[5:end]), N, 4)
 u00[:, 1] .= rand(Distributions.Uniform(-90.0, -60.0), N)
 u00[:, 2] .= n_steady.(u00[:, 1])
 u00[:, 3] .= h_steady.(u00[:, 1])
@@ -141,35 +149,29 @@ g_lg = 0.05 .+ 0.05 .* (rand(Distributions.Uniform(), N) .- 0.5)
 
 prob = DE.ODEProblem(gaba!, u0, tspan, g_lg)
 
-tstops = vcat(spikes, spikes .+ 1.0)
-tstops = sort(unique(tstops))
-tstops = filter(t -> 0.0 < t < Tmax, tstops)
+synaptic_callback = CB.PresetTimeCallback(1.0:Tmax, update_glu_count!)
 
-# sol = DE.solve(prob, DE.Tsit5(); tstops = tstops, saveat = 0.02)
-sol = DE.solve(prob; tstops = tstops, saveat = 0.02)
+sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, saveat=0.25, callback = synaptic_callback)
 
-s_act_AMPA = [c[1] for c in sol.u]
-s_des_AMPA = [c[2] for c in sol.u]
-s_act_NMDA = [c[3] for c in sol.u]
+s_act_AMPA = sol[1, :]
+s_des_AMPA = sol[2, :]
+s_act_NMDA = sol[3, :]
 
 p1 = Plots.plot(sol.t, s_act_AMPA .* s_des_AMPA, label = "p_AMPA", xlabel = "Time [ms]")
 p2 = Plots.plot(sol.t, s_act_NMDA, label = "p_NMDA", xlabel = "Time [ms]")
 
-# plt = Plots.plot(p1, p2, layout = (2, 1), link=:x)
-# display(plt)
 
-
-v_g_1 =  [c[4] for c in sol.u]
-v_g_2 =  [c[5] for c in sol.u]
-v_g_3 =  [c[6] for c in sol.u]
+v_g_1 = sol[5, :]
+v_g_2 = sol[6, :]
+v_g_3 = sol[7, :]
 
 p_g_1 = Plots.plot(sol.t, v_g_1, label ="v_1 [mV]", xlabel="Time [ms]")
 p_g_2 = Plots.plot(sol.t, v_g_2, label ="v_2 [mV]", xlabel="Time [ms]")
 p_g_3 = Plots.plot(sol.t, v_g_3, label ="v_3 [mV]", xlabel="Time [ms]")
 
 # plt = Plots.plot(p1, p2, p_g_1, p_g_2, p_g_3, layout = (5, 1), link=:x)
-# plt = Plots.plot(p_g_1, p_g_2, p_g_3, layout = (3, 1), link=:x)
-# display(plt)
+plt = Plots.plot(p_g_1, p_g_2, p_g_3, layout = (3, 1), link=:x)
+display(plt)
 
 avg_fr = 0.0
 for i in 1:N

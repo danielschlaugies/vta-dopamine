@@ -1,34 +1,30 @@
 import OrdinaryDiffEq as DE
 import DiffEqCallbacks as CB
+import OrdinaryDiffEqLowOrderRK
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
 include("glu_spikes.jl")
 include("parameters.jl")
 
-Tmax = 9000.0 # maximum time in ms
+Tmax = 20_000.0 # maximum time in ms
 
-spikes, indices = Glu.glu_spikes(50, Tmax / 1000.0, 4.0, 0.00, 4.0, 5.0)
+N_s = 0.10
+nu_glu = 30.0
+spikes, indices = Glu.glu_spikes(50, Tmax / 1000.0, nu_glu, N_s, 4.0, 5.0)
 spikes = spikes .* 1000.0
 
-# for _ in 1:7
-#     push!(spikes, 2000.0)
-# end
+spike_bins = Glu.bin_spike_counts(spikes, Tmax)
+
 
 sort!(spikes)
 
-function Q(t)
-    low_idx = searchsortedfirst(spikes, t - 1.0)
-    high_idx = searchsortedlast(spikes, t)
-
-    return Float64(high_idx - low_idx + 1)
-end
+@inline j_function(x) = 1.0 / (1.0 + exp(-(x - 9.0) / 1.3))   
 
 function synapses!(du, u, p, t)
     du[1] = 0.0 # Q(t)
     
-    j = 1.0 / (1.0 + exp(-(Q(t) - 9.0) / 1.3))
-
+    j = j_function(u[1])
 
     # s_act_AMPA
     s_act_AMPA = u[2]
@@ -43,22 +39,27 @@ function synapses!(du, u, p, t)
     du[4] = j * (1.0 - s_act_NMDA) / Parameters.tau_nact - (1.0 - j) * s_act_NMDA / Parameters.tau_ndeact
 end
 
+function update_glu_count!(integrator)
+    bin = clamp(floor(Int, integrator.t) + 1, firstindex(spike_bins), lastindex(spike_bins))
+    integrator.u[1] = spike_bins[bin]
+end
+
 u0 = [0.0, 0.0, 1.0, 0.0]
 tspan = (0.0, Tmax)
 
-
-tstops = vcat(spikes, spikes .+ 1.0)
-tstops = sort(unique(tstops))
-tstops = filter(t -> 0.0 < t < Tmax, tstops)
-
 prob = DE.ODEProblem(synapses!, u0, tspan, ())
-sol = DE.solve(prob, tstops = tstops)
+
+spike_callback = CB.PresetTimeCallback(1.0:Tmax, update_glu_count!)
+
+sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt=0.02, callback = spike_callback)
 
 import Plots
 
-uu = reduce(hcat, sol.u)'
 
-p1 = Plots.plot(sol.t, uu[:, 2] .* uu[:, 3], label = "p_AMPA")
-p2 = Plots.plot(sol.t, uu[:, 4], label = "p_NMDA")
+p1 = Plots.plot(sol.t, sol[2, :] .* sol[3, :], label = "p_AMPA")
+p2 = Plots.plot(sol.t, sol[4, :], label = "p_NMDA")
 
-pp = Plots.plot(p1, p2; layout = (2, 1), link=:x)
+p3 = Plots.plot(sol.t, sol[1, :], label = "cumulative signal")
+p4 = Plots.plot(sol.t, j_function.(sol[1, :]), label = "j(Q(t))")
+
+pp = Plots.plot(p1, p3, p2, p4; layout = (2, 2), link=:x, plot_title="N_s: $N_s, nu_glu: $nu_glu Hz", xlabel="Time [ms]", xlim=(500, 1000))
