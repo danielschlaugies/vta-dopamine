@@ -2,7 +2,7 @@ module Glu
 
 import Distributions
 
-export glu_spikes
+export glu_spikes, bin_spike_counts
 
 #TODO set seed
 
@@ -113,6 +113,35 @@ function poisson_point_process(Tmax::Float64, rate::Float64)
     end
 
     return T
+end
+
+"""
+    bin_spike_counts(spikes_ms, tmax_ms; bin_width_ms = 1.0)
+
+Count spikes within bins.
+
+### Input 
+
+- `spikes_ms`   -- array holding the spiking times (in ms)
+- `tmax_ms`     -- maximum time (in ms)
+- `bin_width_ms`-- bin width in ms, defaults to 1 ms
+
+### Output
+
+Return an array of counts per bin, i.e. output[i] = #{ t in spikes_ms | t in [(i - 1) * bin_width, i * bin_width) } 
+"""
+function bin_spike_counts(spikes_ms::Vector{Float64}, tmax_ms::Float64; bin_width_ms::Float64 = 1.0)
+    nbins = ceil(Int64, tmax_ms / bin_width_ms) 
+    counts = zeros(Float64, nbins)
+
+    @inbounds for t in spikes_ms
+        if 0.0 <= t <= tmax_ms
+            bin = floor(Int, t / bin_width_ms) + 1
+            counts[bin] += 1.0
+        end
+    end
+
+    return counts
 end
 
 end
