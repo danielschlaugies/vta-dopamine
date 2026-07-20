@@ -1,6 +1,7 @@
 module Glu
 
 import Distributions
+import Random
 
 export glu_spikes, bin_spike_counts
 
@@ -26,7 +27,7 @@ Array holding the spike times and an array holding the indices of the neurons sp
 """
 
 # see https://www.math.uchicago.edu/~may/VIGRE/VIGRE2010/REUPapers/Mcquighan.pdf on how to sample Poisson point process
-function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64)
+function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64; rng::Random.AbstractRNG = Random.default_rng())
 
     N_sync = floor(Int64, N * N_s)
     N_async = N - N_sync
@@ -37,7 +38,7 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
 
     # asynchronous share of neurons
     for n in (N_sync + 1):N
-        spikes = poisson_point_process(Tmax, nu_glu)
+        spikes = poisson_point_process(Tmax, nu_glu; rng)
         append!(timepoints, spikes)
         append!(indices, fill(n, length(spikes))) 
     end
@@ -46,29 +47,29 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
     if N_sync > 0
 
         t = 0.0
-        is_sync = rand(Distributions.Uniform()) > 0.5
+        is_sync = rand(rng, Distributions.Uniform()) > 0.5
 
         while t < Tmax
 
-            block_duration = rand(Distributions.Exponential(interval_mean_period)) 
+            block_duration = rand(rng, Distributions.Exponential(interval_mean_period)) 
             t_start = t
             t_end = min(Tmax, t_start + block_duration)
             # println(t_end)
 
             if is_sync
-                mastersample = poisson_point_process(t_end - t_start, nu_glu) .+ t_start
+                mastersample = poisson_point_process(t_end - t_start, nu_glu; rng) .+ t_start
                 
-                jitters = rand(Distributions.Uniform(0, sync_window / 1000), (length(mastersample), N_sync))
+                jitters = rand(rng, Distributions.Uniform(0, sync_window / 1000), (length(mastersample), N_sync))
 
                 timepoints_sync = vec(mastersample .+ jitters)
-                # timepoints_sync = mastersample .+ zeros(length(mastersample), N_sync)
+                # timepoints_sync = vec(mastersample .+ zeros(length(mastersample), N_sync))
                 append!(timepoints, timepoints_sync)
 
                 indices_sync = repeat(1:N_sync, inner = length(mastersample))
                 append!(indices, indices_sync)
             else
                 for n in 1:N_sync
-                    spikes = poisson_point_process(t_end - t_start, nu_glu) .+ t_start
+                    spikes = poisson_point_process(t_end - t_start, nu_glu; rng) .+ t_start
                     append!(timepoints, spikes)
                     append!(indices, fill(n, length(spikes)))
                 end
@@ -92,19 +93,20 @@ Sample from a Poisson process up to Tmax with a defined rate
 
 - `Tmax` -- maximum time in seconds 
 - `rate` -- rate in Hz 
+- `rng`  -- pseudorandom number generator
 
 ### Output
 
 Array holding the sampled times
 """
-function poisson_point_process(Tmax::Float64, rate::Float64)
+function poisson_point_process(Tmax::Float64, rate::Float64; rng::Random.AbstractRNG = Random.default_rng())
 
     exponential_dist = Distributions.Exponential(1 / rate)
 
     T = Float64[]
     T_i = 0.0
     while T_i < Tmax
-        T_i += rand(exponential_dist)
+        T_i += rand(rng, exponential_dist)
         if T_i < Tmax
             push!(T, T_i)
         else
