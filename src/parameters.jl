@@ -7,7 +7,11 @@ export E_h, E_K, E_Ca, E_Na, E_l, E_lg, E_NMDA, E_AMPA, E_GABA
 export tau_act, tau_deact, tau_des, tau_desrel, tau_nact, tau_ndeact, tau_gact, tau_gdeact
 export g_h, g_GIRK, g_AMPA_DA, g_GABA
 
-export DynamicModelState, ModelParameters
+export ModelParameters
+
+export AMPA_activation_desensitization, NMDA_activation, GABA_gating_differential
+export s_act_AMPA_inf, s_act_NMDA_inf, s_des_AMPA_inf, GABA_inf
+
 
 const c_m = 1.0::Float64                # Membrane capacitance of DA and GABA neurons
 
@@ -63,10 +67,7 @@ const P_M_g_GABA = 4.8::Float64         # GABA maximal conductance at 3 g/kg EtO
 
 @inline g_GABA(x) = P_0_g_GABA + (P_M_g_GABA - P_0_g_GABA) / (1 + exp(-(x - 0.8) / 0.1))
 
-# mutable struct DynamicModelState
-#     cumulative_signal::Float64          # in the paper this is called Q(t),
-#                                         # but this clashes with the name of one of the helper functions of the DA neurons
-# end
+@inline j_sigmoid(x::Float64) = 1.0 / (1.0 + exp(-(x - 9.0) / 1.3))
 
 struct ModelParameters
     N_DA::Int64                         # number of DA neurons
@@ -82,7 +83,31 @@ struct ModelParameters
 
     EtOH::Float64                       # alcohol concentration in g/kg
 
-    # dynamic_state::DynamicModelState
 end
+
+@inline function AMPA_activation_desensitization(j::Float64, s_act::Float64, s_des::Float64)
+    d_s_act = j * (1.0 - s_act) / tau_act - (1.0 - j) * s_act / tau_deact
+    d_s_des = (1.0 - j) * (1.0 - s_des) / tau_desrel - j * s_des / tau_des
+
+    return d_s_act, d_s_des
+end
+
+# for no cumulative input
+const s_act_AMPA_inf = (j_sigmoid(0.0) / tau_act) / ((j_sigmoid(0.0) / tau_act) + ((1.0 - j_sigmoid(0.0)) / tau_deact))
+const s_des_AMPA_inf = ((1.0 - j_sigmoid(0.0)) / tau_desrel) / (((1.0 - j_sigmoid(0.0)) / tau_desrel) + (j_sigmoid(0.0) / tau_des))
+const s_act_NMDA_inf = (j_sigmoid(0.0) / tau_nact) / ((j_sigmoid(0.0) / tau_nact) + ((1.0 - j_sigmoid(0.0)) / tau_ndeact))
+
+@inline NMDA_activation(j, s_act) = return  j * (1.0 - s_act) / tau_nact - (1.0 - j) * s_act / tau_ndeact
+
+@inline function GABA_gating_differential(v::Float64, GABA::Float64)
+    g_spike = 1.0 / (1.0 + exp(-v / 2.0))
+
+    return g_spike * (1.0 - GABA) / tau_gact - (1.0 - g_spike) * GABA / tau_gdeact
+end
+@inline function GABA_inf(v::Float64)
+    g_spike = 1.0 / (1.0 + exp(-v / 2.0))
+    return (g_spike / tau_gact) / ((g_spike / tau_gact) + (1.0 - g_spike) / tau_gdeact)
+end
+
 
 end
