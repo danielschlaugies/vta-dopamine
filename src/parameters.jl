@@ -2,7 +2,7 @@
 module Parameters
 
 export c_m
-export g_bar_K, g_bar_Ca, g_bar_KCa, g_bar_sNa, g_bar_Na, g_bar_Nag, g_bar_Kg, g_bar_AMPA_GABA, g_bar_NMDA_DA, g_bar_el, g_bar_NMDA_DA
+export g_bar_K, g_bar_Ca, g_bar_KCa, g_bar_sNa, g_bar_Na, g_bar_Nag, g_bar_Kg, g_bar_AMPA_GABA, g_bar_NMDA_DA, g_el, g_bar_NMDA_GABA
 export E_h, E_K, E_Ca, E_Na, E_l, E_lg, E_NMDA, E_AMPA, E_GABA
 export tau_act, tau_deact, tau_des, tau_desrel, tau_nact, tau_ndeact, tau_gact, tau_gdeact
 export g_h, g_GIRK, g_AMPA_DA, g_GABA
@@ -80,6 +80,7 @@ struct ModelParameters
     # in di Volo initialised by 0.05 + 0.05 * (r - 0.5), where r ~ U(0, 1)
 
     GABA_DA_connections::Matrix{Int64}  # column i holds indices of which GABA neurons project to DA neuron i
+    glu_input::Vector{Float64}
 
     EtOH::Float64                       # alcohol concentration in g/kg
 
