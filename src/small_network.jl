@@ -1,19 +1,8 @@
 module SmallNetwork
 
-import Plots
-import OrdinaryDiffEq as DE
-import OrdinaryDiffEqLowOrderRK
-import Random
-import Distributions
-
-import StatsBase
-
 include("parameters.jl")
 include("equations.jl")
-include("glu_spikes.jl")
-include("utils.jl")
 
-Random.seed!(1234)
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
@@ -140,6 +129,21 @@ end
 ### end module
 end
 
+import Plots
+import OrdinaryDiffEq as DE
+import OrdinaryDiffEqLowOrderRK
+import Random
+import Distributions
+
+import StatsBase
+
+include("glu_spikes.jl")
+include("parameters.jl")
+include("equations.jl")
+include("utils.jl")
+
+Random.seed!(1234)
+
 function run_simulation(Tmax::Float64, nu_glu::Float64, N_s::Float64)
 
     ### GENERATE GLU INPUT
@@ -153,15 +157,15 @@ function run_simulation(Tmax::Float64, nu_glu::Float64, N_s::Float64)
 
     ### set initial conditions
 
-    u0 = zeros(3 + N_DA * 6 + N_GABA * 4)
+    u0 = zeros(3 + SmallNetwork.N_DA * 6 + SmallNetwork.N_GABA * 4)
 
     u0[1] = Parameters.s_act_AMPA_inf
     u0[2] = Parameters.s_des_AMPA_inf
     u0[3] = Parameters.s_act_NMDA_inf
 
     index_DA_start = 4
-    index_DA_end = index_DA_start + N_DA * 6 - 1
-    u0_DA = reshape((@view u0[index_DA_start:index_DA_end]), N_DA, 6)
+    index_DA_end = index_DA_start + SmallNetwork.N_DA * 6 - 1
+    u0_DA = reshape((@view u0[index_DA_start:index_DA_end]), SmallNetwork.N_DA, 6)
 
     u0_DA[:, 1] .= -60.0
     u0_DA[:, 2] .= 40.0
@@ -171,8 +175,8 @@ function run_simulation(Tmax::Float64, nu_glu::Float64, N_s::Float64)
 
 
     index_GABA_start = index_DA_end + 1
-    index_GABA_end = index_GABA_start + N_GABA * 4 - 1
-    u0_GABA = reshape((@view u0[index_GABA_start:index_GABA_end]), N_GABA, 4)
+    index_GABA_end = index_GABA_start + SmallNetwork.N_GABA * 4 - 1
+    u0_GABA = reshape((@view u0[index_GABA_start:index_GABA_end]), SmallNetwork.N_GABA, 4)
 
     u0_GABA[:, 1] .= -40.0
     u0_GABA[:, 2] = Equations.GABA.n_inf.(u0_GABA[:, 1])
@@ -181,11 +185,11 @@ function run_simulation(Tmax::Float64, nu_glu::Float64, N_s::Float64)
 
     ### set up model struct
     p = Parameters.ModelParameters(
-        N_DA,
-        N_GABA,
+        SmallNetwork.N_DA,
+        SmallNetwork.N_GABA,
         [0.18],
         # rand(Distributions.Uniform(0.13, 0.23), N_DA),
-        0.05 .+ 0.05 .* (rand(Distributions.Uniform(), N_GABA) .- 0.5),
+        0.05 .+ 0.05 .* (rand(Distributions.Uniform(), SmallNetwork.N_GABA) .- 0.5),
         reshape(collect(1:10), 10, 1),
         # hcat((Random.randperm(N_GABA) for _ in 1:N_DA)...),
         j,
@@ -194,8 +198,8 @@ function run_simulation(Tmax::Float64, nu_glu::Float64, N_s::Float64)
 
 
     ### define ODE and solver
-    prob = DE.ODEProblem(small_network!, u0, (0, Tmax), p)
-    sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, save_idxs = collect(4:(4 + N_DA - 1)), saveat = 0.1)
+    prob = DE.ODEProblem(SmallNetwork.small_network!, u0, (0, Tmax), p)
+    sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, save_idxs = collect(4:(4 + SmallNetwork.N_DA - 1)), saveat = 0.1)
 
 
     ### quantitative DA response
