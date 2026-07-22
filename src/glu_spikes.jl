@@ -5,8 +5,6 @@ import Random
 
 export glu_spikes, bin_spike_counts
 
-#TODO set seed
-
 """
     function glu_spikes(Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64)
     
@@ -59,10 +57,10 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
             if is_sync
                 mastersample = poisson_point_process(t_end - t_start, nu_glu; rng) .+ t_start
                 
-                jitters = rand(rng, Distributions.Uniform(0, sync_window / 1000), (length(mastersample), N_sync))
+                jitters = rand(rng, Distributions.Uniform(-sync_window / 2000, sync_window / 2000), (length(mastersample), N_sync))
 
-                timepoints_sync = vec(mastersample .+ jitters)
-                # timepoints_sync = vec(mastersample .+ zeros(length(mastersample), N_sync))
+                # timepoints_sync = vec(mastersample .+ jitters)
+                timepoints_sync = vec(mastersample .+ zeros(length(mastersample), N_sync))
                 append!(timepoints, timepoints_sync)
 
                 indices_sync = repeat(1:N_sync, inner = length(mastersample))
@@ -138,6 +136,7 @@ function bin_spike_counts(spikes_ms::Vector{Float64}, tmax_ms::Float64; bin_widt
 
     @inbounds for t in spikes_ms
         if 0.0 <= t <= tmax_ms
+            # bin = round(Int, t / bin_width_ms) + 1
             bin = floor(Int, t / bin_width_ms) + 1
             counts[bin] += 1.0
         end
