@@ -1,6 +1,8 @@
 module Utils
 
-export firing_rate_population, average_spike_frequency
+import StatsBase
+
+export firing_rate_population, average_spike_frequency, spike_times, cv_isi, spikes_within_bursts
 
 """
     firing_rate_population(spike_times::Array{Float64}, bin_width::Float64, population_size::Int64=1)
@@ -65,6 +67,91 @@ function average_spike_frequency(time, voltage, threshold)
     end
 
     return upward_crossings / total_time
+end
+
+"""
+    spike_times(time, voltage, threshold)
+
+Calculates the spike times for upward threshold crossing spiking threshold
+
+### Input
+
+- `time`         -- time array
+- `voltage`      -- voltage array
+- `threshold`    -- threshold to detect spike  
+
+### Output
+
+An array consisting of the times where a spike occurred.
+"""
+function spike_times(time::AbstractVector{Float64}, voltage::AbstractVector{Float64}, threshold::Float64)
+    times = Float64[]
+    for i in eachindex(voltage)[2:end]
+        if voltage[i - 1] < threshold && voltage[i] >= threshold
+            push!(times, time[i])
+        end
+    end
+
+    return times
+end
+
+"""
+    cv_isi(spikes::AbstractVector{Float64})
+
+Calculates the coefficient of variation of inter-spike-intervals
+
+### Input 
+
+- `spikes`  -- array holding the spiking times
+
+### Output
+
+Coefficient of variation for inter-spike-intervals.
+"""
+function cv_isi(spikes::AbstractVector{Float64})
+    isi = diff(spikes)
+    return StatsBase.std(isi) / StatsBase.mean(isi)
+end
+
+"""
+    percent_spikes_within_bursts(spikes::AbstractVector{Float64})
+
+Computes the ratio of spikes that occur within bursts (SWB).
+'Bursts are
+identified as discrete events consisting of a sequence of spikes with
+the burst onset defined by two consecutive spikes within an interval
+less than 80 msec, and the burst termination defined by an interspike
+interval greater than 160 msec'
+
+### Input
+
+- `spikes`  -- (sorted) spiking times in ms
+
+### Output
+
+SWB
+"""
+function spikes_within_bursts(spikes::AbstractVector{Float64})::Float64
+    n = length(spikes) 
+
+    spikes_in_bursts = 0
+    in_burst = false
+
+    @inbounds for i in 2:n
+        isi = spikes[i] - spikes[i - 1]
+        if in_burst
+            if isi > 160.0
+                in_burst = false
+            else
+                spikes_in_bursts += 1
+            end
+        elseif isi < 80.0
+            in_burst = true
+            spikes_in_bursts += 2
+        end
+    end
+
+    return spikes_in_bursts / n
 end
 
 end
