@@ -1,26 +1,27 @@
+module SmallNetwork
+
 import Plots
 import OrdinaryDiffEq as DE
 import OrdinaryDiffEqLowOrderRK
 import Random
 import Distributions
 
+import StatsBase
+
 include("parameters.jl")
 include("equations.jl")
 include("glu_spikes.jl")
+include("utils.jl")
 
 Random.seed!(1234)
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
-### SIMULATION PARAMETERS
-const Tmax = 20_000.0 # in ms
-const nu_glu = 8.0 # in Hz
-const N_s = 0.12
 const EtOH = 0.0
 
 # MODEL PARAMETERS
 const N_DA = 1
-const N_GABA = 50
+const N_GABA = 10
 
 # derived parameters
 const g_h = Parameters.g_h(EtOH)
@@ -28,21 +29,11 @@ const g_GIRK = Parameters.g_GIRK(EtOH)
 const g_AMPA_DA = Parameters.g_AMPA_DA(EtOH)
 const g_GABA = Parameters.g_GABA(EtOH)
 
-### GENERATE GLU INPUT
-spikes, _ = Glu.glu_spikes(50, Tmax / 1000, nu_glu, N_s, 4.0, 5.0)
-# convert spike times to ms
-spikes *= 1000
-# cumulative_signal[i] = number of spikes between [i -1, i) where i an integer and represents time in ms
-cumulative_signal = Glu.bin_spike_counts(spikes, Tmax)
-# the"nonlinear summation"
-j = Parameters.j_sigmoid.(cumulative_signal)
-
-### ODE 
 function small_network!(du, u, p, t)
 
     ### synaptic input
-    j_index = clamp(floor(Int64, t), firstindex(j), lastindex(j))
-    j_t = j[j_index]
+    j_index = clamp(floor(Int64, t) + 1, firstindex(p.glu_input), lastindex(p.glu_input))
+    j_t = @inbounds p.glu_input[j_index]
 
     # AMPA activation and desensitization
     s_act_AMPA = u[1]
@@ -58,10 +49,10 @@ function small_network!(du, u, p, t)
 
     # setup du and u layout for DA and GABA part
     index_DA_start = 4
-    index_DA_end = index_DA_start + N_DA * 5 - 1
+    index_DA_end = index_DA_start + N_DA * 6 - 1
 
-    DA_u = reshape((@view u[index_DA_start:index_DA_end]), N_DA, 5)
-    DA_du = reshape((@view du[index_DA_start:index_DA_end]), N_DA, 5)
+    DA_u = reshape((@view u[index_DA_start:index_DA_end]), N_DA, 6)
+    DA_du = reshape((@view du[index_DA_start:index_DA_end]), N_DA, 6)
 
     index_GABA_start = index_DA_end + 1
     index_GABA_end = index_GABA_start + N_GABA * 4 - 1
@@ -75,12 +66,15 @@ function small_network!(du, u, p, t)
     m = @view DA_u[:, 3]
     h = @view DA_u[:, 4]
     q = @view DA_u[:, 5]
+    # empty placeholder for now
+    dopamine = @view DA_u[:, 6]
 
     dv = @view DA_du[:, 1]
     dCa = @view DA_du[:, 2]
     dm = @view DA_du[:, 3]
     dh = @view DA_du[:, 4]
     dq = @view DA_du[:, 5]
+    ddopamine = @view DA_du[:, 6]
 
     @inbounds for i in 1:N_DA
         GABA = 0.0
@@ -106,6 +100,7 @@ function small_network!(du, u, p, t)
             g_AMPA_DA * p_AMPA * (Parameters.E_AMPA - v_i) +                                                        # I_AMPA
             Parameters.g_bar_NMDA_DA * Equations.Synapses.nmda_gating(v_i) * p_NMDA * (Parameters.E_NMDA - v_i) +   # I_NMDA
             g_GABA * GABA * (Parameters.E_GABA - v_i)                                                               # I_GABA
+            # 3.0 * GABA * (Parameters.E_GABA - v_i)                                                               # I_GABA
         
         dCa[i] = Equations.DA.Ca_differential(Ca_i, v_i, g_Ca, p.g_l[i], Parameters.E_Ca)
 
@@ -142,45 +137,74 @@ function small_network!(du, u, p, t)
     end
 end
 
-### set initial conditions
+### end module
+end
 
-u0 = zeros(3 + N_DA * 5 + N_GABA * 4)
+function run_simulation(Tmax::Float64, nu_glu::Float64, N_s::Float64)
 
-u0[1] = Parameters.s_act_AMPA_inf
-u0[2] = Parameters.s_des_AMPA_inf
-u0[3] = Parameters.s_act_NMDA_inf
+    ### GENERATE GLU INPUT
+    spikes, _ = Glu.glu_spikes(50, Tmax / 1000, nu_glu, N_s, 4.0, 5.0)
+    # convert spike times to ms
+    spikes *= 1000
+    # cumulative_signal[i] = number of spikes between [i -1, i) where i an integer and represents time in ms
+    cumulative_signal = Glu.bin_spike_counts(spikes, Tmax)
+    # the"nonlinear summation"
+    j = Parameters.j_sigmoid.(cumulative_signal)
 
-index_DA_start = 4
-index_DA_end = index_DA_start + N_DA * 5 - 1
-u0_DA = reshape((@view u0[index_DA_start:index_DA_end]), N_DA, 5)
+    ### set initial conditions
 
-u0_DA[:, 1] = -60.0 .* ones(N_DA)
-u0_DA[:, 2] = 40.0 .* ones(N_DA)
-u0_DA[:, 3] = Equations.DA.m_inf.(u0_DA[:, 1])
-u0_DA[:, 4] = Equations.DA.h_inf.(u0_DA[:, 1])
-u0_DA[:, 5] = Equations.DA.q_inf.(u0_DA[:, 1])
+    u0 = zeros(3 + N_DA * 6 + N_GABA * 4)
 
+    u0[1] = Parameters.s_act_AMPA_inf
+    u0[2] = Parameters.s_des_AMPA_inf
+    u0[3] = Parameters.s_act_NMDA_inf
 
-index_GABA_start = index_DA_end + 1
-index_GABA_end = index_GABA_start + N_GABA * 4 - 1
-u0_GABA = reshape((@view u0[index_GABA_start:index_GABA_end]), N_GABA, 4)
+    index_DA_start = 4
+    index_DA_end = index_DA_start + N_DA * 6 - 1
+    u0_DA = reshape((@view u0[index_DA_start:index_DA_end]), N_DA, 6)
 
-u0_GABA[:, 1] = -40.0 * ones(N_GABA)
-u0_GABA[:, 2] = Equations.GABA.n_inf.(u0_GABA[:, 1])
-u0_GABA[:, 3] = Equations.GABA.h_inf.(u0_GABA[:, 1])
-u0_GABA[:, 4] = Parameters.GABA_inf.(u0_GABA[:, 1])
-
-### set up model struct
-p = Parameters.ModelParameters(
-    N_DA,
-    N_GABA,
-    [0.18],
-    0.05 .+ 0.05 .* (rand(Distributions.Uniform(), N_GABA) .- 0.5),
-    reshape(collect(1:10), 10, 1),
-    0.0
-)
+    u0_DA[:, 1] .= -60.0
+    u0_DA[:, 2] .= 40.0
+    u0_DA[:, 3] = Equations.DA.m_inf.(u0_DA[:, 1])
+    u0_DA[:, 4] = Equations.DA.h_inf.(u0_DA[:, 1])
+    u0_DA[:, 5] = Equations.DA.q_inf.(u0_DA[:, 1])
 
 
-### define ODE and solver
-prob = DE.ODEProblem(small_network!, u0, (0, Tmax), p)
-sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02)
+    index_GABA_start = index_DA_end + 1
+    index_GABA_end = index_GABA_start + N_GABA * 4 - 1
+    u0_GABA = reshape((@view u0[index_GABA_start:index_GABA_end]), N_GABA, 4)
+
+    u0_GABA[:, 1] .= -40.0
+    u0_GABA[:, 2] = Equations.GABA.n_inf.(u0_GABA[:, 1])
+    u0_GABA[:, 3] = Equations.GABA.h_inf.(u0_GABA[:, 1])
+    u0_GABA[:, 4] = Parameters.GABA_inf.(u0_GABA[:, 1])
+
+    ### set up model struct
+    p = Parameters.ModelParameters(
+        N_DA,
+        N_GABA,
+        [0.18],
+        # rand(Distributions.Uniform(0.13, 0.23), N_DA),
+        0.05 .+ 0.05 .* (rand(Distributions.Uniform(), N_GABA) .- 0.5),
+        reshape(collect(1:10), 10, 1),
+        # hcat((Random.randperm(N_GABA) for _ in 1:N_DA)...),
+        j,
+        0.0
+    )
+
+
+    ### define ODE and solver
+    prob = DE.ODEProblem(small_network!, u0, (0, Tmax), p)
+    sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, save_idxs = collect(4:(4 + N_DA - 1)), saveat = 0.1)
+
+
+    ### quantitative DA response
+    # rate
+    frequency = Utils.average_spike_frequency(sol.t / 1000, sol[1, :], -40.0)
+
+    # interspike intervals 
+    da_spikes = Utils.spike_times(sol.t, sol[1, :], -40.0)
+
+    return sol, frequency, Utils.cv_isi(da_spikes), Utils.spikes_within_bursts(da_spikes)
+    
+end
