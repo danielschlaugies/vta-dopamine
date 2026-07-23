@@ -1,5 +1,5 @@
-include("glu_spikes.jl")
-include("utils.jl")
+include(joinpath(@__DIR__, "..", "glu_spikes.jl"))
+include(joinpath(@__DIR__, "..", "utils.jl"))
 
 import Plots
 import Random
