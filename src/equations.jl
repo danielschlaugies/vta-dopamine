@@ -132,7 +132,10 @@ end
 
 @inline function gating_derivatives(v::Float64, n::Float64, h::Float64)
     dn = alpha_n(v) * (1.0 - n) - beta_n(v) * n
-    dh = alpha_h(v) * (1.0 - h) - beta_h(v) * h
+    # again, see https://github.com/ModelDBRepository/206380/blob/master/DAneuronGABApopulationDB.cpp for the additional factor of 5 
+    dh = 5 * (alpha_h(v) * (1.0 - h) - beta_h(v) * h)
+
+    return dn, dh
 end
 
 ### end GABA module
@@ -140,7 +143,7 @@ end
 
 module Synapses
     
-@inline nmda_gating(v::Float64) = 1.0 / (1.0 * 0.1 * 1.4 * exp(-0.062 * v))
+@inline nmda_gating(v::Float64) = 1.0 / (1.0 + 0.1 * 1.4 * exp(-0.062 * v))
 end
 
 ### end Equations module
