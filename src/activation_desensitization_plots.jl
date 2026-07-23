@@ -1,6 +1,9 @@
 import OrdinaryDiffEq as DE
 import DiffEqCallbacks as CB
 import OrdinaryDiffEqLowOrderRK
+import Random
+
+Random.seed!(123)
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
@@ -9,57 +12,45 @@ include("parameters.jl")
 
 Tmax = 20_000.0 # maximum time in ms
 
-N_s = 0.10
-nu_glu = 30.0
-spikes, indices = Glu.glu_spikes(50, Tmax / 1000.0, nu_glu, N_s, 4.0, 5.0)
+N_s = 0.14
+nu_glu = 20.0
+spikes, indices = Glu.glu_spikes(50, Tmax / 1000.0, nu_glu, N_s, 4.0, 5.0; jitter = false)
 spikes = spikes .* 1000.0
 
 spike_bins = Glu.bin_spike_counts(spikes, Tmax)
-
-
-sort!(spikes)
-
-@inline j_function(x) = 1.0 / (1.0 + exp(-(x - 9.0) / 1.3))   
+# j_input = 1.0 ./ (1.0 .+ exp.(-(spike_bins .- 4.0) ./ 0.5))
+j_input = Parameters.j_sigmoid.(spike_bins)
 
 function synapses!(du, u, p, t)
-    du[1] = 0.0 # Q(t)
     
-    j = j_function(u[1])
+    j_index = clamp(floor(Int, t) + 1, firstindex(spike_bins), lastindex(spike_bins))
+    j = @inbounds j_input[j_index]
 
-    # s_act_AMPA
-    s_act_AMPA = u[2]
-    du[2] = j * (1.0 - s_act_AMPA) / Parameters.tau_act - (1.0 - j) * s_act_AMPA / Parameters.tau_deact
-
-    # s_des_AMPA
-    s_des_AMPA = u[3]
-    du[3] = (1.0 - j) * (1.0 - s_des_AMPA) / Parameters.tau_desrel - j * s_des_AMPA / Parameters.tau_des
+    s_act_AMPA = u[1]    
+    s_des_AMPA = u[2]
 
     # s_act_NMDA
-    s_act_NMDA = u[4]
-    du[4] = j * (1.0 - s_act_NMDA) / Parameters.tau_nact - (1.0 - j) * s_act_NMDA / Parameters.tau_ndeact
+    s_act_NMDA = u[3]
+
+    du[1], du[2] = Parameters.AMPA_activation_desensitization(j, s_act_AMPA, s_des_AMPA)
+    du[3] = Parameters.NMDA_activation(j, s_act_NMDA)
+    
 end
 
-function update_glu_count!(integrator)
-    bin = clamp(floor(Int, integrator.t) + 1, firstindex(spike_bins), lastindex(spike_bins))
-    integrator.u[1] = spike_bins[bin]
-end
-
-u0 = [0.0, 0.0, 1.0, 0.0]
+u0 = [0.0, 1.0, 0.0]
 tspan = (0.0, Tmax)
 
 prob = DE.ODEProblem(synapses!, u0, tspan, ())
 
-spike_callback = CB.PresetTimeCallback(1.0:Tmax, update_glu_count!)
 
-sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt=0.02, callback = spike_callback)
+sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt=0.02)
 
 import Plots
 
+p1 = Plots.plot(sol.t, sol[1, :] .* sol[2, :], label = "p_AMPA")
+p2 = Plots.plot(sol.t, sol[3, :], label = "p_NMDA")
 
-p1 = Plots.plot(sol.t, sol[2, :] .* sol[3, :], label = "p_AMPA")
-p2 = Plots.plot(sol.t, sol[4, :], label = "p_NMDA")
+p3 = Plots.plot(spike_bins, label = "cumulative signal", ylim=(0, 12))
+p4 = Plots.plot(j_input, label = "j(Q(t))")
 
-p3 = Plots.plot(sol.t, sol[1, :], label = "cumulative signal")
-p4 = Plots.plot(sol.t, j_function.(sol[1, :]), label = "j(Q(t))")
-
-pp = Plots.plot(p1, p3, p2, p4; layout = (2, 2), link=:x, plot_title="N_s: $N_s, nu_glu: $nu_glu Hz", xlabel="Time [ms]", xlim=(500, 1000))
+pp = Plots.plot(p1, p3, p2, p4; layout = (2, 2), link=:x, plot_title="synchrony: $N_s, glu rate: $nu_glu Hz", xlabel="Time [ms]", xlim=(8_000, 9_000))
