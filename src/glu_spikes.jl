@@ -18,6 +18,9 @@ Generate input spike trains.
 - `N_s`                  -- fraction of neurons which emit spikes synchronously
 - `interval_mean_period` -- mean duration of synchronous and asynchronous intervals, in seconds
 - `sync_window`          -- length of time window in which synchronized spikes occur, in milliseconds
+- `jitter`               -- whether to jitter the synchronous spikes, defaults to true
+- `start_synchronous`    -- whether to start with a synchronous interval, defaults to false
+- `rng`                  -- pseudorandom number generator, defaults to Random.default_rng()
 
 ### Output
 
@@ -25,7 +28,7 @@ Array holding the spike times and an array holding the indices of the neurons sp
 """
 
 # see https://www.math.uchicago.edu/~may/VIGRE/VIGRE2010/REUPapers/Mcquighan.pdf on how to sample Poisson point process
-function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64; rng::Random.AbstractRNG = Random.default_rng())
+function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, interval_mean_period::Float64, sync_window::Float64; jitter = true, start_synchronous = false, rng::Random.AbstractRNG = Random.default_rng())
 
     N_sync = floor(Int64, N * N_s)
     N_async = N - N_sync
@@ -45,7 +48,7 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
     if N_sync > 0
 
         t = 0.0
-        is_sync = rand(rng, Distributions.Uniform()) > 0.5
+        is_sync = start_synchronous || (rand(rng, Distributions.Uniform()) > 0.5)
 
         while t < Tmax
 
@@ -57,10 +60,13 @@ function glu_spikes(N::Int64, Tmax::Float64, nu_glu::Float64, N_s::Float64, inte
             if is_sync
                 mastersample = poisson_point_process(t_end - t_start, nu_glu; rng) .+ t_start
                 
-                jitters = rand(rng, Distributions.Uniform(-sync_window / 2000, sync_window / 2000), (length(mastersample), N_sync))
+                if jitter
+                    jitters = rand(rng, Distributions.Uniform(-sync_window / 2000, sync_window / 2000), (length(mastersample), N_sync))
+                    timepoints_sync = vec(mastersample .+ jitters)
+                else
+                    timepoints_sync = vec(mastersample .+ zeros(length(mastersample), N_sync))
+                end
 
-                # timepoints_sync = vec(mastersample .+ jitters)
-                timepoints_sync = vec(mastersample .+ zeros(length(mastersample), N_sync))
                 append!(timepoints, timepoints_sync)
 
                 indices_sync = repeat(1:N_sync, inner = length(mastersample))
@@ -136,8 +142,8 @@ function bin_spike_counts(spikes_ms::Vector{Float64}, tmax_ms::Float64; bin_widt
 
     @inbounds for t in spikes_ms
         if 0.0 <= t <= tmax_ms
-            # bin = round(Int, t / bin_width_ms) + 1
-            bin = floor(Int, t / bin_width_ms) + 1
+            bin = round(Int, t / bin_width_ms) + 1
+            # bin = floor(Int, t / bin_width_ms) + 1
             counts[bin] += 1.0
         end
     end
