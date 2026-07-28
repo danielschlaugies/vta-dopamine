@@ -76,12 +76,13 @@ end
 const q_inf = Q
 
 @inline function gating_derivatives(v::Float64, m::Float64, h::Float64, q::Float64)
-    dm = alpha_m(v) * (1.0 - m) - beta_m(v) * m
+    # in Ha 2013, activation of sodium current is assumed to be instantaneous and matches the with https://github.com/ModelDBRepository/206380/blob/master/DAneuronDB.cpp
+    # dm = alpha_m(v) * (1.0 - m) - beta_m(v) * m
     dh = alpha_h(v) * (1.0 - h) - beta_h(v) * h
     # WARNING: seems to be the opposite sign than appendix of di Volo
     dq = (Q(v) - q) / tau_q(v)
 
-    return dm, dh, dq
+    return dh, dq
 end
 
 @inline Ca_differential(Ca::Float64, v::Float64, g_Ca::Float64, g_l::Float64, E_Ca::Float64) = 2 * (0.00023 / 0.2) * ((g_Ca + 0.1 * g_l) * (E_Ca - v) / 0.019298 - 1.923077 * Ca)

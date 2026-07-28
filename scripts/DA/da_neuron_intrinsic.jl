@@ -11,7 +11,9 @@ const EtOh = 0.0
 
 function da_intrinsic!(du, u, p, t)
 
-    v, Ca, m, h, q = u
+    v, Ca, h, q = u
+
+    m = Equations.DA.m_inf(v)
 
     g_Ca = Parameters.g_bar_Ca * Equations.DA.ca_gating(v)
     g_KCa = Parameters.g_bar_KCa * Equations.DA.k_ca_gating(Ca)
@@ -33,7 +35,7 @@ function da_intrinsic!(du, u, p, t)
     #dCa/dt
     du[2] = Equations.DA.Ca_differential(Ca, v, g_Ca, p, Parameters.E_Ca)
 
-    du[3], du[4], du[5] = Equations.DA.gating_derivatives(v, m, h, q)
+    du[3], du[4] = Equations.DA.gating_derivatives(v, h, q)
     
 
 end
