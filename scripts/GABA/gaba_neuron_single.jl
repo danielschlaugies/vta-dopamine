@@ -1,9 +1,7 @@
 import OrdinaryDiffEq as DE
 import Plots
 
-include(joinpath(@__DIR__, "..", "parameters.jl"))
-include(joinpath(@__DIR__, "..", "equations.jl"))
-include(joinpath(@__DIR__, "..", "utils.jl"))
+using VTADopamine
 
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
@@ -12,7 +10,8 @@ function gaba!(du, u, p, t)
 
     v, n, h, GABA = u
 
-    m = alpha_m(v) / (alpha_m(v) + beta_m(v))
+    am = Equations.GABA.alpha_m(v)
+    m = am / (am + Equations.GABA.beta_m(v))
 
     g_lg = p
 
@@ -65,3 +64,4 @@ end
 
 sol, freq = run_gaba(1_000.0, 0.05)
 plt = Plots.plot(sol, idxs = [1], label ="V [mV]", xlabel ="Time [ms]", title ="single GABA neuron without external currents")
+Plots.savefig(plt, joinpath(@__DIR__, "gaba_neuron_single.svg"))

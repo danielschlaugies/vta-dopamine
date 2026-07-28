@@ -2,10 +2,7 @@ import OrdinaryDiffEq as DE
 import Plots
 using LaTeXStrings
 
-include(joinpath(@__DIR__, "..", "parameters.jl"))
-include(joinpath(@__DIR__, "..", "equations.jl"))
-include(joinpath(@__DIR__, "..", "utils.jl"))
-
+using VTADopamine
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
@@ -52,7 +49,7 @@ function plot_voltage_and_ca()
     sol = DE.solve(prob)
 
     plt = Plots.plot(sol, idxs = [1, 2], label = [L"V \; (mV)" L"Ca^{2+}\;(nM)"], xlabel="Time (ms)", plot_title="DA neuron with intrinsic currents")
-    Plots.savefig(plt, "da_neuron_intrinsic_voltage_ca.svg")
+    Plots.savefig(plt, joinpath(@__DIR__, "da_neuron_intrinsic_voltage_ca.svg"))
 end
 
 function plot_leakage_rate()
@@ -79,7 +76,7 @@ function plot_leakage_rate()
         legend=false,
         plot_title="DA neuron with intrinsic currents"
     )
-    Plots.savefig(p, "da_neuron_intrinsic_leak_conductance_voltage.svg")
+    Plots.savefig(p, joinpath(@__DIR__, "da_neuron_intrinsic_leak_conductance_voltage.svg"))
 end
 
 plot_voltage_and_ca()

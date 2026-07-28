@@ -6,17 +6,16 @@ import OrdinaryDiffEq as DE
 import OrdinaryDiffEqLowOrderRK
 import Random
 import Distributions
+import Dates
 
-include(joinpath(@__DIR__, "..", "small_network.jl"))
-include(joinpath(@__DIR__, "..", "utils.jl"))
-include(joinpath(@__DIR__, "..", "glu_spikes.jl"))
+using VTADopamine
 
 
 const SEED_VALUE = 1234
 Random.seed!(SEED_VALUE)
 
 const g_l = 0.18
-const gaba_leak_conductances = 0.05 .+ 0.05 .* (rand(Distributions.Uniform(), SmallNetwork.N_GABA) .- 0.5)
+const gaba_leak_conductances = 0.05 .+ 0.05 .* (rand(Distributions.Uniform(), 50) .- 0.5)
 const Tmax = 200_000.0 # simulation time in ms
 const DA_thresh = -40.0
 
@@ -34,8 +33,8 @@ function run_simulation(nu_glu::Float64, N_s::Float64, rng::Random.AbstractRNG)
 
     ### SETUP MODEL STRUCT
     p = Parameters.ModelParameters(
-        SmallNetwork.N_DA,
-        SmallNetwork.N_GABA,
+        1,  # N DA
+        50, # N GABA
         [g_l],
         gaba_leak_conductances,
         reshape(collect(1:10), 10, 1),
@@ -87,14 +86,19 @@ function run_parameter_combination(nu_glu::Float64, N_s::Float64)
     end
 end
 
-const glu_rates = 5.0:5.0:55.0 
-const synchronies = 0.02:0.02:0.20
+const glu_rates = 5.0:5.0:75.0 
+# const glu_rates = 2.5:2.5:60.0 
+const synchronies = 0.02:0.02:0.30
+# const synchronies = 0.00:0.02:0.20
 
 
 combinations = collect(Iterators.product(glu_rates, synchronies))
 
 println("Running $(length(combinations)) combinations of parameters")
 println("Available Julia threads: $(Threads.nthreads())")
+
+println("started at $(Dates.now())")
+start_time = time()
 
 tasks = map(combinations) do combination
     nu_glu, n_s = combination
@@ -116,5 +120,9 @@ results = DataFrame(
     error = [row.error for row in rows],
 )
 
-CSV.write("data.csv", results)
+CSV.write(joinpath(@__DIR__, "data.csv"), results)
 println("written results to data.csv")
+
+end_time = time()
+println("finished at $(Dates.now())")
+println("simulation took $((end_time - start_time) / 60.0) minutes")

@@ -124,4 +124,4 @@ Plots.plot!(p4, v, morozova_h_steady.(v); label="Morozova DA h_inf", linewidth=2
 pp = Plots.plot(p1, p2, p3, p4; layout=(4, 1), link=:x)
 
 
-ppp = Plots.plot(v, morozova_m_steady.(v).^3 .* morozova_h_steady.(v))
+# ppp = Plots.plot(v, morozova_m_steady.(v).^3 .* morozova_h_steady.(v))

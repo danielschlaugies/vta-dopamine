@@ -1,8 +1,7 @@
 import OrdinaryDiffEq as DE
 import Plots
 
-include(joinpath(@__DIR__, "..", "parameters.jl"))
-include(joinpath(@__DIR__, "..", "equations.jl"))
+using VTADopamine
 
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
@@ -177,3 +176,6 @@ function morozova_2016_figure_A2()
     Plots.savefig(figure, joinpath(@__DIR__, "DA_tonic_NMDA_GABA_2.svg"))
     return figure
 end
+
+morozova_2016_figure_A1()
+morozova_2016_figure_A2()

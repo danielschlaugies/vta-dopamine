@@ -54,3 +54,5 @@ p3 = Plots.plot(spike_bins, label = "cumulative signal", ylim=(0, 12))
 p4 = Plots.plot(j_input, label = "j(Q(t))")
 
 pp = Plots.plot(p1, p3, p2, p4; layout = (2, 2), link=:x, plot_title="synchrony: $N_s, glu rate: $nu_glu Hz", xlabel="Time [ms]", xlim=(8_000, 9_000))
+
+Plots.savefig(pp, joinpath(@__DIR__, "synaptic_activation.svg"))

@@ -1,5 +1,4 @@
-include(joinpath(@__DIR__, "..", "glu_spikes.jl"))
-include(joinpath(@__DIR__, "..", "utils.jl"))
+using VTADopamine
 
 import Plots
 import Random
@@ -67,5 +66,5 @@ plot_rate_async = Plots.plot(
 )
 
 p = Plots.plot(plot_spikes_async, plot_spikes_sync, plot_rate_async,plot_rate_sync)
-Plots.savefig(p, "figure_1_B.svg")
+Plots.savefig(p, joinpath(@__DIR__, "figure_1_B.svg"))
 display(p)
