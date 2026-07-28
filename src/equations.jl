@@ -8,7 +8,9 @@ using ..Equations: EPS
 
 export m_inf, h_inf, q_inf
 export ca_gating, k_ca_gating, k_gating, sNa_gating
+export gating_derivatives
 export Ca_differential
+export DA_max, dopamine_differential
 
 # Calcium channel
 @inline function alpha_c(v::Float64)
@@ -68,6 +70,7 @@ end
 end
 
 # HCN channel
+# TODO: reference Tateno uses slightly different values for tau_q
 @inline Q(v::Float64) = 1 / (1 + exp((v + 70) / 10))
 @inline tau_q(v::Float64) = 320 + 1850 * exp(-(v + 80) / 18)
 const q_inf = Q
@@ -82,6 +85,10 @@ const q_inf = Q
 end
 
 @inline Ca_differential(Ca::Float64, v::Float64, g_Ca::Float64, g_l::Float64, E_Ca::Float64) = 2 * (0.00023 / 0.2) * ((g_Ca + 0.1 * g_l) * (E_Ca - v) / 0.019298 - 1.923077 * Ca)
+
+const DA_max = 0.1::Float64
+@inline dopamine_differential(DA::Float64) = -(0.004 * DA) / (0.2 + DA)
+
 
 ### end DA module
 end
@@ -133,6 +140,7 @@ end
 @inline function gating_derivatives(v::Float64, n::Float64, h::Float64)
     dn = alpha_n(v) * (1.0 - n) - beta_n(v) * n
     # again, see https://github.com/ModelDBRepository/206380/blob/master/DAneuronGABApopulationDB.cpp for the additional factor of 5 
+    # the factor of 5 is from the original reference Wang
     dh = 5 * (alpha_h(v) * (1.0 - h) - beta_h(v) * h)
 
     return dn, dh
