@@ -142,7 +142,7 @@ function bin_spike_counts(spikes_ms::Vector{Float64}, tmax_ms::Float64; bin_widt
 
     @inbounds for t in spikes_ms
         if 0.0 <= t <= tmax_ms
-            bin = round(Int, t / bin_width_ms) + 1
+            bin = clamp(round(Int, t / bin_width_ms) + 1, firstindex(counts), lastindex(counts))
             # bin = floor(Int, t / bin_width_ms) + 1
             counts[bin] += 1.0
         end
