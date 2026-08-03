@@ -72,10 +72,13 @@ end
 # HCN channel
 # TODO: reference Tateno uses slightly different values for tau_q
 @inline Q(v::Float64) = 1 / (1 + exp((v + 70) / 10))
-@inline tau_q(v::Float64) = 320 + 1850 * exp(-(v + 80) / 18)
+# this is in di Volo appendix
+# @inline tau_q(v::Float64) = 320 + 1850 * exp(-(v + 80) / 18)
+# this is in Tateno
+@inline tau_q(v::Float64) = 550.0 + 1860 * exp(-((v + 83.6) / 19.4)^2)
 const q_inf = Q
 
-@inline function gating_derivatives(v::Float64, m::Float64, h::Float64, q::Float64)
+@inline function gating_derivatives(v::Float64, h::Float64, q::Float64)
     # in Ha 2013, activation of sodium current is assumed to be instantaneous and matches the with https://github.com/ModelDBRepository/206380/blob/master/DAneuronDB.cpp
     # dm = alpha_m(v) * (1.0 - m) - beta_m(v) * m
     dh = alpha_h(v) * (1.0 - h) - beta_h(v) * h

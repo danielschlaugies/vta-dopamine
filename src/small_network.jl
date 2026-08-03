@@ -10,10 +10,10 @@ export small_network!, get_initial_conditions
 const EtOH = 0.0
 
 # derived parameters
-const g_h = Parameters.g_h(EtOH)
-const g_GIRK = Parameters.g_GIRK(EtOH)
-const g_AMPA_DA = Parameters.g_AMPA_DA(EtOH)
-const g_GABA = Parameters.g_GABA(EtOH)
+# const g_h = Parameters.g_h(EtOH)
+# const g_GIRK = Parameters.g_GIRK(EtOH)
+# const g_AMPA_DA = Parameters.g_AMPA_DA(EtOH)
+# const g_GABA = Parameters.g_GABA(EtOH)
 
 const N_DA_EQUATIONS = 5
 const N_GABA_EQUATIONS = 4
@@ -81,17 +81,19 @@ function small_network!(du, u, p, t)
             g_Ca * (Parameters.E_Ca - v_i) +                                                                        # I_Ca
             Parameters.g_bar_KCa * Equations.DA.k_ca_gating(Ca_i) * (Parameters.E_K - v_i) +                        # I_KCa
             Parameters.g_bar_sNa * Equations.DA.sNa_gating(v_i) * (Parameters.E_Na - v_i) +                         # I_sNa
-            g_GIRK * (Parameters.E_K - v_i) +                                                                       # I_GIRK, technically should inlcude S_D2 part but this is 1 anyway if not dependend on DA concentration
-            g_h * q[i] * (Parameters.E_h - v_i) +                                                                   # I_h
+            p.g_GIRK * (Parameters.E_K - v_i) +                                                                       # I_GIRK, technically should inlcude S_D2 part but this is 1 anyway if not dependend on DA concentration
+            p.g_h * q[i] * (Parameters.E_h - v_i) +                                                                   # I_h
             p.g_l[i] * (Parameters.E_l - v_i) +                                                                     # I_l
             Parameters.g_bar_Na * m_i^3 * h[i] * (Parameters.E_Na - v_i) +                                         # I_Na
-            g_AMPA_DA * p_AMPA * (Parameters.E_AMPA - v_i) +                                                        # I_AMPA
+            p.g_AMPA_DA * p_AMPA * (Parameters.E_AMPA - v_i) +                                                        # I_AMPA
             Parameters.g_bar_NMDA_DA * Equations.Synapses.nmda_gating(v_i) * p_NMDA * (Parameters.E_NMDA - v_i) +   # I_NMDA
-            g_GABA * GABA * (Parameters.E_GABA - v_i)                                                               # I_GABA
+            p.g_GABA * GABA * (Parameters.E_GABA - v_i)                                                               # I_GABA
         
         dCa[i] = Equations.DA.Ca_differential(Ca_i, v_i, g_Ca, p.g_l[i], Parameters.E_Ca)
 
         dh[i], dq[i] = Equations.DA.gating_derivatives(v_i, h[i], q[i])
+
+        ddopamine[i] = Equations.DA.dopamine_differential(dopamine[i])
     end
 
     ### GABA neurons
