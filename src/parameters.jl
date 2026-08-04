@@ -85,7 +85,7 @@ struct ModelParameters
     EtOH::Float64                       # alcohol concentration in g/kg
     g_h::Float64                        # HCN conductance on DA neurons, depends on EtOH
     g_GIRK::Float64                     # GIRK conductance on DA neurons, depends on EtOH
-    g_AMPA_DA::Float64                  # AMPA conductance on DA neurons, depends on Et
+    g_AMPA_DA::Float64                  # AMPA conductance on DA neurons, depends on EtOH
     g_GABA::Float64                     # GABA conductance on DA neurons, depends on EtOH
 end
 
