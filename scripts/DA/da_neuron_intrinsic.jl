@@ -44,7 +44,7 @@ function plot_voltage_and_ca()
     # initial conditions for v and Ca taken from Matlab implementation of Morozova 2016
     v_init = -60.0
 
-    u0 = [v_init, 40.0, Equations.DA.m_inf(v_init), Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
+    u0 = [v_init, 40.0, Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
     tspan = (0, 5000)
 
     prob = DE.ODEProblem(da_intrinsic!, u0, tspan, 0.18)
@@ -61,7 +61,7 @@ function plot_leakage_rate()
 
     for (i, g_l) in enumerate(leak_conductances)
         v_init = -60.0
-        u0 = [v_init, 40.0, Equations.DA.m_inf(v_init), Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
+        u0 = [v_init, 40.0, Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
         tspan = (0, 100_000.0)
 
         prob = DE.ODEProblem(da_intrinsic!, u0, tspan, g_l)
