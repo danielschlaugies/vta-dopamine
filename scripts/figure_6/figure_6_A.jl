@@ -6,7 +6,11 @@ import Random
 import Distributions
 import StatsBase
 
+using Base.Threads
+
 using VTADopamine
+
+ENV["QT_QPA_PLATFORM"] = "xcb"
 
 const DA_thresh = -40.0
 
@@ -24,11 +28,7 @@ function release_dopamine!(integrator, idx)
     dopamine[idx .== 1] .+= Equations.DA.DA_max
 end
 
-function run_simulation(EtOH::Float64, Tmax::Float64)
-    spikes, _ = Glu.glu_spikes(50, Tmax / 1000, 14.0, 0.14, 4.0, 5.0; jitter = false)
-    spikes *= 1000
-    cumulative_signal = Glu.bin_spike_counts(spikes, Tmax)
-    j = Parameters.j_sigmoid.(cumulative_signal)
+function run_simulation(EtOH::Float64, Tmax::Float64, j::Vector{Float64})
 
     p = Parameters.ModelParameters(
         100,  # N DA
@@ -55,7 +55,27 @@ function run_simulation(EtOH::Float64, Tmax::Float64)
     return mean_dopamine, sol
 end
 
-for e in 0.0:0.25:5.0
-    mean_dopamine, sol = run_simulation(e, 60_000.0)
-    println("EtOH: $e g/kg, Mean Dopamine: $mean_dopamine")
+function plot()
+
+    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = true)
+    spikes *= 1000
+    cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
+    j = Parameters.j_sigmoid.(cumulative_signal)
+
+    EtOH_values = collect(0.0:0.1:3.0)
+    DA_values = zeros(length(EtOH_values)) 
+    Threads.@threads for (i, e) in collect(enumerate(EtOH_values))
+        mean_dopamine, sol = run_simulation(e, 60_000.0, j)
+        DA_values[i] = mean_dopamine
+        println("EtOH: $e g/kg, Mean Dopamine: $mean_dopamine")
+    end
+
+    plt = Plots.plot(
+        EtOH_values, DA_values;
+        xlabel="EtOH concentration (g/kg)",
+        ylabel="Mean Dopamine (mu M)",
+        linewidth=2,
+        legend=false
+    )
+    return plt
 end
