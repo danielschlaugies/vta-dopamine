@@ -10,8 +10,7 @@ function gaba!(du, u, p, t)
 
     v, n, h, GABA = u
 
-    am = Equations.GABA.alpha_m(v)
-    m = am / (am + Equations.GABA.beta_m(v))
+    m = Equations.GABA.m_inf(v)
 
     g_lg = p
 
@@ -59,9 +58,14 @@ function plot_leakage_rate()
         xlabel = "leak conductance (mS/cm^2)",
         ylabel = "frequency (Hz)"
     )
-    return plt
+    Plots.savefig(plt, joinpath(@__DIR__, "gaba_neuron_leak_conductance_frequency.svg"))
 end
 
-sol, freq = run_gaba(1_000.0, 0.05)
-plt = Plots.plot(sol, idxs = [1], label ="V [mV]", xlabel ="Time [ms]", title ="single GABA neuron without external currents")
-Plots.savefig(plt, joinpath(@__DIR__, "gaba_neuron_single.svg"))
+function plot_single_gaba()
+    sol, freq = run_gaba(1_000.0, 0.05)
+    plt = Plots.plot(sol, idxs = [1], label ="V [mV]", xlabel ="Time [ms]", title ="single GABA neuron without external currents")
+    Plots.savefig(plt, joinpath(@__DIR__, "gaba_neuron_single.svg"))
+end
+
+plot_leakage_rate()
+plot_single_gaba()
