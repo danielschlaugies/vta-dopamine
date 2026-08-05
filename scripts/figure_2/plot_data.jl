@@ -1,100 +1,122 @@
 using CSV
 using DataFrames
 using Plots
+using ArgParse
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 gr()
 
-csv_file = "data.csv"
-xcol = :glu_rate
-ycol = :synchrony
-z1col = :rate
-cv_col = :cv_isi
-swb_col = :swb
 
-df = CSV.read(csv_file, DataFrame)
+function (@main)(args)
+    s = ArgParseSettings()
+    @add_arg_table s begin
+        "--file", "-f"
+            help = "Path to the CSV data file"
+            arg_type = String
+            required = true
+    end
 
-rates = sort(unique(df[!, xcol]))
-synchronies = sort(unique(df[!, ycol]))
+    parsed_args = parse_args(s)
 
-da_rate_at = Dict(
-    (row[xcol], row[ycol]) => Float64(row[z1col])
-    for row in eachrow(df)
-)
+    data_file = parsed_args["file"]
 
-cv_isi_at = Dict(
-    (row[xcol], row[ycol]) => Float64(row[cv_col])
-    for row in eachrow(df)
-)
-swb_at = Dict(
-    (row[xcol], row[ycol]) => Float64(row[swb_col])
-    for row in eachrow(df)
-)
+    plot_data(data_file)
+    return 0
+end
 
-da_rate = [
-    da_rate_at[(rate, synchrony)]
-    for synchrony in synchronies, rate in rates
-]
+function plot_data(data_file::String)
+    df = CSV.read(data_file, DataFrame)
 
-b = [
-    cv_isi_at[(rate, synchrony)] * swb_at[(rate, synchrony)]
-    for synchrony in synchronies, rate in rates
-]
+    xcol = :glu_rate
+    ycol = :synchrony
+    z1col = :rate
+    cv_col = :cv_isi
+    swb_col = :swb
 
-contour_levels = collect(range(0.0, 18.0; length=19))
-p = contourf(
-    rates,
-    synchronies,
-    da_rate;
+    rates = sort(unique(df[!, :glu_rate]))
+    synchronies = sort(unique(df[!, :synchrony]))
 
-    c =:jet,
-    levels = contour_levels,
-    clims = (0.0, 18.0),
+    da_rate_at = Dict(
+        (row[:glu_rate], row[:synchrony]) => Float64(row[:rate])
+        for row in eachrow(df)
+    )
 
-    xlabel="Glu rate (Hz)",
-    ylabel="Synchronization",
-    colorbar_title="DA rate (Hz)",
+    cv_isi_at = Dict(
+        (row[:glu_rate], row[:synchrony]) => Float64(row[:cv_isi])
+        for row in eachrow(df)
+    )
     
-    colorbar_ticks=0.0:2.4:16.8,
-    xticks=10:10:50,
-    yticks=0.02:0.02:0.18,
+    swb_at = Dict(
+        (row[:glu_rate], row[:synchrony]) => Float64(row[:swb])
+        for row in eachrow(df)
+    )
 
-    xlims=(minimum(rates), maximum(rates)),
-    ylims=(minimum(synchronies), maximum(synchronies)),
+    da_rate = [
+        da_rate_at[(rate, synchrony)]
+        for synchrony in synchronies, rate in rates
+    ]
 
-    # grid=false,
-    framestyle=:box,
-    size=(760, 440),
-    dpi=400,
-    fontfamily ="sans-serif",
-)
+    b = [
+        cv_isi_at[(rate, synchrony)] * swb_at[(rate, synchrony)]
+        for synchrony in synchronies, rate in rates
+    ]
 
-display(p)
-
-q = contourf(
-    rates,
-    synchronies,
-    b;
-    c =:jet,
-    # levels = contour_levels,
-    clims = (0.0, 1.0),
-
-    xlabel="Glu rate (Hz)",
-    ylabel="Synchronization",
-    colorbar_title="B_CV",
     
-    # colorbar_ticks=0.0:2.4:16.8,
-    xticks=10:10:50,
-    yticks=0.02:0.02:0.18,
+    contour_levels = collect(range(0.0, 18.0; length=19))
+    p = contourf(
+        rates,
+        synchronies,
+        da_rate;
 
-    xlims=(minimum(rates), maximum(rates)),
-    ylims=(minimum(synchronies), maximum(synchronies)),
+        c =:jet,
+        levels = contour_levels,
+        clims = (0.0, 18.0),
 
-    # grid=false,
-    framestyle=:box,
-    size=(760, 440),
-    dpi=200,
-    fontfamily ="sans-serif",
-)
+        xlabel="Glu rate (Hz)",
+        ylabel="Synchronization",
+        colorbar_title="DA rate (Hz)",
+        
+        colorbar_ticks=0.0:2.4:16.8,
+        xticks=10:10:50,
+        yticks=0.02:0.02:0.18,
 
-display(p)
+        xlims=(minimum(rates), maximum(rates)),
+        ylims=(minimum(synchronies), maximum(synchronies)),
+
+        # grid=false,
+        framestyle=:box,
+        size=(760, 440),
+        dpi=400,
+        fontfamily ="sans-serif",
+    )
+
+
+    q = contourf(
+        rates,
+        synchronies,
+        b;
+        c =:jet,
+        # levels = contour_levels,
+        clims = (0.0, 1.0),
+
+        xlabel="Glu rate (Hz)",
+        ylabel="Synchronization",
+        colorbar_title="B_CV",
+        
+        # colorbar_ticks=0.0:2.4:16.8,
+        xticks=10:10:50,
+        yticks=0.02:0.02:0.18,
+
+        xlims=(minimum(rates), maximum(rates)),
+        ylims=(minimum(synchronies), maximum(synchronies)),
+
+        # grid=false,
+        framestyle=:box,
+        size=(760, 440),
+        dpi=200,
+        fontfamily ="sans-serif",
+    )
+
+    return p, q
+end
+
