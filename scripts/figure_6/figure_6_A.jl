@@ -13,6 +13,9 @@ using VTADopamine
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
 const DA_thresh = -40.0
+g_l = rand(Distributions.Uniform(0.13, 0.23), 100)
+g_lg = 0.05 .+ 0.05 .* (rand(Distributions.Uniform(), 50) .- 0.5)
+connections = hcat((Random.randperm(50)[1:10] for _ in 1:100)...)
 
 function da_spike_condition(out, u, t, integrator)
     v = @view u[4:(4 + integrator.p.N_DA - 1)]
@@ -33,9 +36,9 @@ function run_simulation(EtOH::Float64, Tmax::Float64, j::Vector{Float64})
     p = Parameters.ModelParameters(
         100,  # N DA
         50, # N GABA
-        rand(Distributions.Uniform(0.13, 0.23), 100),
-        0.05 .+ 0.05 .* (rand(Distributions.Uniform(), 50) .- 0.5),
-        hcat((Random.randperm(50)[1:10] for _ in 1:100)...),
+        g_l,
+        g_lg,
+        connections,
         j,
         EtOH,
         Parameters.g_h(EtOH),
