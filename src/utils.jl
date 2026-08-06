@@ -3,6 +3,9 @@ module Utils
 import StatsBase
 
 export firing_rate_population, average_spike_frequency, spike_times, cv_isi, spikes_within_bursts
+export da_spike_condition, release_dopamine!
+
+using ..Equations
 
 """
     firing_rate_population(spike_times::Array{Float64}, bin_width::Float64, population_size::Int64=1)
@@ -152,6 +155,23 @@ function spikes_within_bursts(spikes::AbstractVector{Float64})::Float64
     end
 
     return spikes_in_bursts / n
+end
+
+function da_spike_condition(out, u, t, integrator)
+    v = @view u[4:(4 + integrator.p.N_DA - 1)]
+    @inbounds for i in 1:integrator.p.N_DA
+        # this threshold for DA spiking is mentioned in Morozova 2016
+        out[i] = (v[i] - (-40.0))
+    end
+end
+
+function release_dopamine!(integrator, idx)
+    dopamine = @view integrator.u[(4 + integrator.p.N_DA * 4) : (4 + integrator.p.N_DA * 5 - 1)]
+    for i in eachindex(idx)
+        if idx[i] == 1
+            dopamine[i] += Equations.DA.DA_max
+        end
+    end
 end
 
 end

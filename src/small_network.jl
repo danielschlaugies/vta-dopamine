@@ -9,12 +9,6 @@ export small_network!, get_initial_conditions
 
 const EtOH = 0.0
 
-# derived parameters
-# const g_h = Parameters.g_h(EtOH)
-# const g_GIRK = Parameters.g_GIRK(EtOH)
-# const g_AMPA_DA = Parameters.g_AMPA_DA(EtOH)
-# const g_GABA = Parameters.g_GABA(EtOH)
-
 const N_DA_EQUATIONS = 5
 const N_GABA_EQUATIONS = 4
 
