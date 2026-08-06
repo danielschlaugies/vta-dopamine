@@ -7,8 +7,9 @@ Random.seed!(123)
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
-include("glu_spikes.jl")
-include("parameters.jl")
+# include("glu_spikes.jl")
+# include("parameters.jl")
+using VTADopamine
 
 Tmax = 20_000.0 # maximum time in ms
 
