@@ -20,16 +20,18 @@ connections = hcat((Random.randperm(50)[1:10] for _ in 1:100)...)
 
 function da_spike_condition(out, u, t, integrator)
     v = @view u[4:(4 + integrator.p.N_DA - 1)]
-    # out .= v .- DA_thresh
     @inbounds for i in 1:integrator.p.N_DA
-        # out[i] = -(v[i] - DA_thresh)
         out[i] = (v[i] - DA_thresh)
     end
 end
 
 function release_dopamine!(integrator, idx)
     dopamine = @view integrator.u[(4 + integrator.p.N_DA * 4) : (4 + integrator.p.N_DA * 5 - 1)]
-    dopamine[idx .== 1] .+= Equations.DA.DA_max
+    for i in eachindex(idx)
+        if idx[i] == 1
+            dopamine[i] += Equations.DA.DA_max
+        end
+    end
 end
 
 function run_simulation(EtOH::Float64, Tmax::Float64, j::Vector{Float64})
@@ -50,7 +52,7 @@ function run_simulation(EtOH::Float64, Tmax::Float64, j::Vector{Float64})
 
     u0 = SmallNetwork.get_initial_conditions(p)
     prob = DE.ODEProblem(SmallNetwork.small_network!, u0, (0, Tmax), p)
-    dopamine_callback = CB.VectorContinuousCallback(da_spike_condition, release_dopamine!, p.N_DA)
+    dopamine_callback = CB.VectorContinuousCallback(da_spike_condition, release_dopamine!, p.N_DA; interp_points = 0, save_positions = (false, false))
     sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, saveat = 0.1, save_idxs = (4 + p.N_DA * 4):(4 + p.N_DA * 5 - 1), callback = dopamine_callback)
 
     total_dopamine = sum(sol[1:p.N_DA, :], dims=1)
@@ -62,7 +64,7 @@ end
 function plot()
 
     rng = Random.Xoshiro(1234)
-    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = true, rng=rng)
+    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = false, rng=rng)
     spikes *= 1000
     cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
     j = Parameters.j_sigmoid.(cumulative_signal)
@@ -83,6 +85,60 @@ function plot()
         legend=false
     )
     Plots.savefig(plt, joinpath(@__DIR__, "figure_6_A.svg"))
+    return plt
+end
+
+function plot_with_shifted_sigmoid()
+    rng = Random.Xoshiro(1234)
+    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = true, rng=rng)
+    spikes *= 1000
+    cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
+    j = Parameters.j_sigmoid.(cumulative_signal)
+
+    shifted_sigmoid_1(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 1.4) / 0.1))
+    shifted_sigmoid_2(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 1.8) / 0.1))
+
+    EtOH_values = collect(0.0:0.1:3.0)
+    DA_values = zeros(length(EtOH_values)) 
+    Threads.@threads for (i, e) in collect(enumerate(EtOH_values))
+        p = Parameters.ModelParameters(
+            100,  # N DA
+            50, # N GABA
+            g_l,
+            g_lg,
+            connections,
+            j,
+            e,
+            # Parameters.g_h(EtOH),
+            shifted_sigmoid_1(e, Parameters.P_0_g_h, Parameters.P_M_g_h),
+            # Parameters.g_GIRK(e),
+            shifted_sigmoid_1(e, Parameters.P_0_g_GIRK, Parameters.P_M_g_GIRK),
+            # Parameters.g_AMPA_DA(EtOH),
+            shifted_sigmoid_1(e, Parameters.P_0_g_AMPA_DA, Parameters.P_M_g_AMPA_DA),
+            # Parameters.g_GABA(EtOH)
+            shifted_sigmoid_2(e, Parameters.P_0_g_GABA, Parameters.P_M_g_GABA)
+        )
+
+        u0 = SmallNetwork.get_initial_conditions(p)
+        prob = DE.ODEProblem(SmallNetwork.small_network!, u0, (0, 60_000.0), p)
+        dopamine_callback = CB.VectorContinuousCallback(da_spike_condition, release_dopamine!, p.N_DA)
+        sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, saveat = 0.1, save_idxs = (4 + p.N_DA * 4):(4 + p.N_DA * 5 - 1), callback = dopamine_callback)
+
+        total_dopamine = sum(sol[1:p.N_DA, :], dims=1)
+        mean_dopamine = StatsBase.mean(total_dopamine) / p.N_DA
+        DA_values[i] = mean_dopamine
+        println("EtOH: $e g/kg, Mean Dopamine: $mean_dopamine")
+    end
+
+    plt = Plots.plot(
+        EtOH_values, DA_values;
+        xlabel="EtOH concentration (g/kg)",
+        ylabel="Mean Dopamine (mu M)",
+        title= "figure 6, shifted sigmoids",
+        linewidth=2,
+        legend=false
+    )
+    Plots.savefig(plt, joinpath(@__DIR__, "figure_6_A_sigmoid_shifted.svg"))
     return plt
 end
 
