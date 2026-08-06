@@ -51,7 +51,7 @@ function run_simulation(nu_glu::Float64, N_s::Float64, Tmax::Float64; jitter::Bo
 
     ### solve ODE
     prob = DE.ODEProblem(SmallNetwork.small_network!, u0, (0, Tmax), p)
-    sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, save_idxs = [4], saveat = 0.1)
+    sol = DE.solve(prob, OrdinaryDiffEqLowOrderRK.Euler(), dt = 0.02, save_idxs = 4, saveat = 0.1)
 
     ### analyse solution
     freq = Utils.average_spike_frequency(sol.t / 1000.0, sol[1, :], DA_thresh)
