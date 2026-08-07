@@ -1,7 +1,5 @@
 module SmallNetwork
 
-export small_network!, get_initial_conditions
-
 using ..Parameters
 using ..Equations
 
