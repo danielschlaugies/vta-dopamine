@@ -9,7 +9,9 @@ ENV["QT_QPA_PLATFORM"] = "xcb"
 const EtOH = 0.0
 
 function da_common!(du, u, p, t)
-        v, Ca, m, h, q = u
+        v, Ca, h, q = u
+
+        m = Equations.DA.m_inf(v)
 
         g_Ca = Parameters.g_bar_Ca * Equations.DA.ca_gating(v)
         g_KCa = Parameters.g_bar_KCa * Equations.DA.k_ca_gating(Ca)
@@ -31,7 +33,7 @@ function da_common!(du, u, p, t)
         #dCa/dt
         du[2] = Equations.DA.Ca_differential(Ca, v, g_Ca, g_l, Parameters.E_Ca)
 
-        du[3], du[4], du[5] = Equations.DA.gating_derivatives(v, m, h, q)
+        du[3], du[4] = Equations.DA.gating_derivatives(v, h, q)
         
 end
 
@@ -69,7 +71,7 @@ function morozova_2016_figure_A1()
     # initial conditions for v and Ca taken from Matlab implementation of Morozova 2016
     v_init = -60.0
 
-    u0 = [v_init, 40.0, Equations.DA.m_inf(v_init), Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
+    u0 = [v_init, 40.0, Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
     Tmax = 8000.0
     tspan = (0, Tmax)
 
