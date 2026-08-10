@@ -1,0 +1,116 @@
+\documentclass{beamer}
+
+
+\usepackage{babel}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{derivative}
+\usepackage{hyperref}
+
+
+\title{Implementation of "Dynamical ventral tegmental area circuit mechanisms of alcohol-dependent dopamine release"}
+\date{03.09.2026}
+
+\DeclareMathOperator{\DA}{DA}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\section{Theory}
+\begin{frame}
+    According to Wright \& Zimmerman (1990), dopamine concentration is given by 
+    \[
+        \odv{[\DA]}{t} = [\DA]_{\max}\sum_{s}\fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
+    \]
+\end{frame}
+
+\begin{frame}
+\frametitle{Nernst-Potential} 
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Hodgkin-Huxley model}
+\begin{figure}
+\centering    
+\includegraphics[scale=0.5]{figures/hodgkin-huxley}
+\end{figure}
+\pause
+Kirchhoff's law (conservation of charge) $\implies$ 
+\[
+I(t) = I_C(t) + I_L(t) + I_{Na}(t) + I_K(t)
+\]
+\pause
+Cell membrane acts as a capacitor $\implies$
+\[
+    I_C(t) = I_C(t) = \odv{Q(t)}{t} = C \odv{V(t)}{t} 
+\]
+\end{frame}
+
+\begin{frame}
+    \[
+        C \odv{V}{t} = \underbrace{I_L}_{\text{leak current}} + \underbrace{I_K + I_{Na}}_{\text{ion currents}} + \underbrace{I_{add}}_{\text{additional, e.g. synaptic, currents}}
+    \]
+    Currents are of the form
+    \[
+        I_x = g_x a_x (E_x - v),
+    \]
+    where
+    \begin{itemize}
+        \item $g_x$ maximal conductance of the channel,
+        \item $a_x$ dimensionless activation variable of the channel,
+        \item $E_x$ reversal potential of the channel.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \begin{itemize}
+        \item activation function $a_x$ can depend on voltage, ligand concentration, or other factors.
+    \end{itemize}
+    Common choices for $a_x$:
+    \vspace{1em}
+    \begin{columns}
+    \column{0.33\textwidth}
+        Hill equation \\
+        \[
+        \frac{[L]^n}{[L]^n + K_d^n}
+        \]
+    \column{0.33\textwidth}
+        Boltzmann equation
+        \[
+        \frac{1}{1 + \exp\left(-\frac{V - V_{1/2}}{k}\right)}
+        \]
+    \column{0.33\textwidth}
+        ODE(s)
+        \[
+        \odv{a_x} {t} = \alpha_x (1 - a_x) - \beta_x a_x
+        \]
+    \end{columns}
+\end{frame}
+
+\begin{frame}
+\frametitle{Channel Kinetics} 
+\[
+    \text{open} \xrightleftharpoons[\alpha_x]{\beta_x} \text{closed}
+\]
+\[
+    \odv{a_x} {t} = \alpha_x (1 - a_x) - \beta_x a_x
+\]
+\begin{itemize}
+    \item $a_x$ fraction of open channels,
+    \item $\alpha_x$ opening rate,
+    \item $\beta_x$ closing rate.
+\end{itemize}
+\pause
+Equivalently, defining
+\[
+    x_{\infty} = \frac{\alpha_x}{\alpha_x + \beta_x}, \quad \tau_x = \frac{1}{\alpha_x + \beta_x},
+\]
+then
+\[
+    \odv{a_x} {t} = \frac{x_{\infty}(t) - a_x(t)}{\tau_x(t)}.
+\]
+\end{frame}
+
+\end{document}
