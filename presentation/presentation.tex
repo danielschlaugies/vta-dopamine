@@ -5,6 +5,8 @@
 \usepackage{amsmath}
 \usepackage{mathtools}
 \usepackage{derivative}
+\usepackage{xcolor}
+\usepackage{svg}
 \usepackage{hyperref}
 
 
@@ -59,15 +61,22 @@ Cell membrane acts as a capacitor $\implies$
     where
     \begin{itemize}
         \item $g_x$ maximal conductance of the channel,
-        \item $a_x$ dimensionless activation variable of the channel,
+        \item $a_x$ dimensionless activation / gating variable of the channel,
         \item $E_x$ reversal potential of the channel.
     \end{itemize}
 \end{frame}
 
 \begin{frame}
     \begin{itemize}
-        \item activation function $a_x$ can depend on voltage, ligand concentration, or other factors.
+        \item gating $a_x$ can depend on voltage, ligand concentration and other factors.
     \end{itemize}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.4]{figures/ion_channels}
+    \end{figure}
+
+\end{frame}
+\begin{frame}
     Common choices for $a_x$:
     \vspace{1em}
     \begin{columns}
@@ -91,6 +100,7 @@ Cell membrane acts as a capacitor $\implies$
 
 \begin{frame}
 \frametitle{Channel Kinetics} 
+Two-state process
 \[
     \text{open} \xrightleftharpoons[\alpha_x]{\beta_x} \text{closed}
 \]
@@ -105,12 +115,113 @@ Cell membrane acts as a capacitor $\implies$
 \pause
 Equivalently, defining
 \[
-    x_{\infty} = \frac{\alpha_x}{\alpha_x + \beta_x}, \quad \tau_x = \frac{1}{\alpha_x + \beta_x},
+    a_{\infty} = \frac{\alpha_x}{\alpha_x + \beta_x}, \quad \tau_a = \frac{1}{\alpha_x + \beta_x},
 \]
 then
 \[
-    \odv{a_x} {t} = \frac{x_{\infty}(t) - a_x(t)}{\tau_x(t)}.
+    \odv{a_x} {t} = \frac{a_{\infty}(t) - a_x(t)}{\tau_a(t)}.
 \]
 \end{frame}
+
+\begin{frame}
+\frametitle{Sodium Channels}
+\begin{itemize}
+    \item three activation particles $(m)$
+    \item one inactivation particle $(h)$
+    \item kinetics of inactivation is slower than activation
+\end{itemize}
+\[
+    I_Na = g_{Na} m^3 h (E_{Na} - V),
+\]
+where $m$ and $h$ are voltage and time-dependent probabilities of each gating particle existing in its permissive state.
+\end{frame}
+
+\begin{frame}
+    \frametitle{di Volo Model} 
+    \begin{itemize}
+        \item population of 50 DA neurons
+        \item population of 100 GABA neurons, projecting to DA neurons and interconnected
+        \item Glutamatergic input, yielding addional synaptic currents
+        \item EtOH effects taken into account by modulating model parameters
+    \end{itemize}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.3]{figures/di_volo_model_schematic}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Comparison of Sodium Gatings}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.18]{../scripts/misc/da_sodium_activation_comparison}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{di Volo DA Neurons}
+    \begin{align*}
+        c_m \odv{V}{t} &= \overbrace{I_{leak} + I_K + I_{Ca} + I_{K, Ca} + I_{sNa} + I_{Na} +  \textcolor{red}{I_{GIRK} + I_h}}^{\text{intrinsic currents}} \\
+        &+ \underbrace{ \textcolor{red}{I_{AMPA} + I_{NMDA}} + I_{GABA}}_{\text{synaptic currents}}
+    \end{align*}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item \textcolor{red}{EtOH affected currents}
+                \item leak conductance $g_l \in [0.13, 0.23]~ mS/cm^2$ to reflect heterogeneity
+                \item intrinsic pacemaking in range of $1-4 Hz$
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[scale=0.25]{figures/da_neuron}
+            \end{figure} 
+        \end{column}
+    \end{columns}
+    
+    \vfill
+    \hrule
+    \vspace{2pt}
+    \tiny
+    AMPA: $\alpha-$amino-3-hydroxy-5-methyl-4-isoxazolepropionic acid, NMDA: N-methyl-D-aspartate, GABA: $\gamma$-aminobutyric acid, GIRK: G-protein-coupled inwardly rectifying potassium, HCN: hyperpolarization-activated cyclic nucleotide-gated.
+\end{frame}
+
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.55]{../scripts/DA/da_neuron_intrinsic_voltage_ca.svg}
+    \end{figure} 
+\end{frame}
+
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.65]{../scripts/DA/da_neuron_intrinsic_leak_conductance_voltage.svg}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{DA Response to Synaptic Input} 
+    \begin{itemize}
+        \item $I_{AMPA}$ and $I_{NMDA}$ are excitatory inputs
+        \item $I_{GABA}$ models inhibitory input
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.475]{../scripts/DA/DA_tonic_NMDA_GABA_1.svg}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.475]{../scripts/DA/DA_tonic_NMDA_GABA_2.svg}
+    \end{figure}
+\end{frame}
+
 
 \end{document}
