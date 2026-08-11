@@ -13,7 +13,7 @@ const N_GABA_EQUATIONS = 4
 function small_network!(du, u, p, t)
 
     ### synaptic input
-    j_index = clamp(floor(Int64, t) + 1, firstindex(p.glu_input), lastindex(p.glu_input))
+    j_index = clamp(round(Int64, t) + 1, firstindex(p.glu_input), lastindex(p.glu_input))
     j_t = @inbounds p.glu_input[j_index]
 
     # AMPA activation and desensitization
