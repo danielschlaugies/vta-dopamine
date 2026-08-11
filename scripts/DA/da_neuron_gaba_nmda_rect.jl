@@ -1,12 +1,24 @@
+ENV["GKSwstype"] = get(ENV, "GKSwstype", "100")
+
 import OrdinaryDiffEq as DE
 import Plots
+using LaTeXStrings
 
 using VTADopamine
 
-
-ENV["QT_QPA_PLATFORM"] = "xcb"
-
 const EtOH = 0.0
+
+const NMDA_COLOR = "#0072B2"
+const GABA_COLOR = "#D55E00"
+const PLOT_STYLE = (
+    framestyle = :box,
+    grid = :y,
+    gridalpha = 0.18,
+    linewidth = 1.5,
+    guidefontsize = 11,
+    tickfontsize = 9,
+    titlefontsize = 12,
+)
 
 function da_common!(du, u, p, t)
         v, Ca, h, q = u
@@ -37,15 +49,118 @@ function da_common!(du, u, p, t)
         
 end
 
+"""Return a step trace for a conductance active during `intervals` (all times in ms)."""
+function conductance_protocol(intervals, conductance, tmax)
+    times = Float64[0.0]
+    values = Float64[0.0]
+
+    for (start_time, end_time) in intervals
+        if times[end] < start_time
+            push!(times, start_time)
+            push!(values, 0.0)
+        end
+        append!(times, (start_time, end_time, end_time))
+        append!(values, (conductance, conductance, 0.0))
+    end
+
+    if times[end] < tmax
+        push!(times, tmax)
+        push!(values, 0.0)
+    end
+
+    return times ./ 1000.0, values
+end
+
+function plot_conductance_protocol(time, values, conductance, color, ylabel, time_limits)
+    protocol_plot = Plots.plot(
+        time,
+        values;
+        PLOT_STYLE...,
+        color,
+        label = false,
+        xlim = time_limits,
+        ylim = (-0.08 * conductance, 1.12 * conductance),
+        yticks = [0.0, conductance],
+        xticks = false,
+        fillrange = 0.0,
+        fillalpha = 0.12,
+    )
+    Plots.annotate!(
+        protocol_plot,
+        time_limits[1] + 0.02 * (time_limits[2] - time_limits[1]),
+        0.78 * conductance,
+        Plots.text(ylabel, 9, :left),
+    )
+    return protocol_plot
+end
+
+function plot_protocol_response(
+    sol,
+    nmda_intervals,
+    gNMDA,
+    gaba_intervals,
+    gGABA,
+    tmax;
+    title,
+    filename,
+)
+    nmda_time, nmda_conductance = conductance_protocol(nmda_intervals, gNMDA, tmax)
+    gaba_time, gaba_conductance = conductance_protocol(gaba_intervals, gGABA, tmax)
+    time_limits = (0.0, tmax / 1000.0)
+
+    nmda_plot = plot_conductance_protocol(
+        nmda_time,
+        nmda_conductance,
+        gNMDA,
+        NMDA_COLOR,
+        L"g_{\mathrm{NMDA}}\;(\mathrm{mS/cm^2})",
+        time_limits,
+    )
+    gaba_plot = plot_conductance_protocol(
+        gaba_time,
+        gaba_conductance,
+        gGABA,
+        GABA_COLOR,
+        L"g_{\mathrm{GABA}}\;(\mathrm{mS/cm^2})",
+        time_limits,
+    )
+
+    voltage_plot = Plots.plot(
+        sol.t ./ 1000.0,
+        sol[1, :];
+        PLOT_STYLE...,
+        color = :black,
+        linewidth = 1.0,
+        label = false,
+        ylabel = L"V\;(\mathrm{mV})",
+        xlabel = "Time (s)",
+        xlim = time_limits,
+    )
+
+    figure = Plots.plot(
+        nmda_plot,
+        gaba_plot,
+        voltage_plot;
+        layout = Plots.grid(3, 1, heights = [0.17, 0.17, 0.66]),
+        link = :x,
+        size = (900, 620),
+        plot_title = title,
+        left_margin = 6Plots.mm,
+        right_margin = 3Plots.mm,
+        bottom_margin = 4Plots.mm,
+        top_margin = 2Plots.mm,
+    )
+
+    Plots.savefig(figure, joinpath(@__DIR__, filename))
+    return figure
+end
+
 function morozova_2016_figure_A1()
-    # the actual conductances used here are heuristics for now
-    # const gNMDA = Parameters.g_bar_NMDA_DA * 0.03 
     gNMDA = 20.0 
 
     NMDA_end = 4000.0
     NMDA_start = 6000.0
 
-    # const gGABA = Parameters.g_GABA(EtOH) * 0.2
     gGABA = 5.9
 
     GABA_end = 1500.0
@@ -76,47 +191,26 @@ function morozova_2016_figure_A1()
     tspan = (0, Tmax)
 
     prob = DE.ODEProblem(da!, u0, tspan, ())
-    sol = DE.solve(prob)
-    # @btime DE.solve(prob);
+    sol = DE.solve(prob; tstops = [GABA_end, GABA_start, NMDA_end, NMDA_start])
 
-
-    # Plot conductances first
-    plot_conductances = Plots.plot(
-        ylabel = "Conductance (mS/cm^2)",
-        xlabel = "",
-        ylim = (0, 20),
-        xticks = false,
-        legend = :right
+    return plot_protocol_response(
+        sol,
+        [(0.0, NMDA_end), (NMDA_start, Tmax)],
+        gNMDA,
+        [(0.0, GABA_end), (GABA_start, Tmax)],
+        gGABA,
+        Tmax;
+        title = "DA neuron response to conductance withdrawal",
+        filename = "DA_tonic_NMDA_GABA_1.svg",
     )
-
-    Plots.plot!(plot_conductances, [0, NMDA_end, NaN, NMDA_start, Tmax], [gNMDA, gNMDA, NaN, gNMDA, gNMDA], label ="g bar NMDA")
-    Plots.plot!(plot_conductances, [0, GABA_end, NaN, GABA_start, Tmax], [gGABA, gGABA, NaN, gGABA, gGABA], label ="g GABA")
-
-
-
-    plt = Plots.plot(sol, idxs = [1], ylabel = "v [mV]", xlabel="Time [ms]", legend = false)
-
-    figure =  Plots.plot(
-        plot_conductances,
-        plt,
-        
-        layout = Plots.grid(2, 1, heights = [0.25, 0.75]),
-        link = :x
-    )
-
-    Plots.savefig(figure, joinpath(@__DIR__, "DA_tonic_NMDA_GABA_1.svg"))
-    return figure
 end
 
 function morozova_2016_figure_A2()
-    # the actual conductances used here are heuristics for now
-    # const gNMDA = Parameters.g_bar_NMDA_DA * 0.03 
     gNMDA = 20.0 
 
     NMDA_start = 3000.0
     NMDA_end = 5000.0
 
-    # const gGABA = Parameters.g_GABA(EtOH) * 0.2
     gGABA = 2.0
 
     GABA_start = 1500.0
@@ -142,42 +236,27 @@ function morozova_2016_figure_A2()
     # initial conditions for v and Ca taken from Matlab implementation of Morozova 2016
     v_init = -60.0
 
-    u0 = [v_init, 40.0, Equations.DA.m_inf(v_init), Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
+    u0 = [v_init, 40.0, Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
     Tmax = 8000.0
     tspan = (0, Tmax)
 
     prob = DE.ODEProblem(da!, u0, tspan, ())
-    sol = DE.solve(prob)
-    # @btime DE.solve(prob);
+    sol = DE.solve(prob; tstops = [GABA_start, NMDA_start, NMDA_end, GABA_end])
 
-
-    # Plot conductances first
-    plot_conductances = Plots.plot(
-        ylabel = "Conductance (mS/cm^2)",
-        xlabel = "",
-        # ylim = (0, 20),
-        xticks = false,
-        legend = :right
+    return plot_protocol_response(
+        sol,
+        [(NMDA_start, NMDA_end)],
+        gNMDA,
+        [(GABA_start, GABA_end)],
+        gGABA,
+        Tmax;
+        title = "DA neuron response to conductance application",
+        filename = "DA_tonic_NMDA_GABA_2.svg",
     )
-
-    Plots.plot!(plot_conductances, [NMDA_start, NMDA_end], [gNMDA, gNMDA], label ="g bar NMDA")
-    Plots.plot!(plot_conductances, [GABA_start, GABA_end], [gGABA, gGABA], label ="g GABA")
-
-
-
-    plt = Plots.plot(sol, idxs = [1], ylabel = "v [mV]", xlabel="Time [ms]", legend = false)
-
-    figure =  Plots.plot(
-        plot_conductances,
-        plt,
-        
-        layout = Plots.grid(2, 1, heights = [0.25, 0.75]),
-        link = :x
-    )
-
-    Plots.savefig(figure, joinpath(@__DIR__, "DA_tonic_NMDA_GABA_2.svg"))
-    return figure
 end
 
-morozova_2016_figure_A1()
-morozova_2016_figure_A2()
+function main()
+    figure_A1 = morozova_2016_figure_A1()
+    figure_A2 = morozova_2016_figure_A2()
+    return figure_A1, figure_A2
+end
