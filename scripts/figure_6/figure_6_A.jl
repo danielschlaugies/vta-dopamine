@@ -18,6 +18,9 @@ g_l = rand(Distributions.Uniform(0.13, 0.23), 100)
 g_lg = 0.05 .+ 0.05 .* (rand(Distributions.Uniform(), 50) .- 0.5)
 connections = hcat((Random.randperm(50)[1:10] for _ in 1:100)...)
 
+normalized_sigmoid_1(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 1.2) / 0.3))
+normalized_sigmoid_2(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 2.4) / 0.3))
+
 function da_spike_condition(out, u, t, integrator)
     v = @view u[4:(4 + integrator.p.N_DA - 1)]
     @inbounds for i in 1:integrator.p.N_DA
@@ -64,12 +67,12 @@ end
 function plot()
 
     rng = Random.Xoshiro(1234)
-    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = false, rng=rng)
+    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = true, rng=rng)
     spikes *= 1000
     cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
     j = Parameters.j_sigmoid.(cumulative_signal)
 
-    EtOH_values = collect(0.0:0.1:3.0)
+    EtOH_values = collect(0.0:0.1:4.0)
     DA_values = zeros(length(EtOH_values)) 
     Threads.@threads for (i, e) in collect(enumerate(EtOH_values))
         mean_dopamine, sol = run_simulation(e, 60_000.0, j)
@@ -95,10 +98,7 @@ function plot_with_shifted_sigmoid()
     cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
     j = Parameters.j_sigmoid.(cumulative_signal)
 
-    shifted_sigmoid_1(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 1.4) / 0.1))
-    shifted_sigmoid_2(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 1.8) / 0.1))
-
-    EtOH_values = collect(0.0:0.1:3.0)
+    EtOH_values = collect(0.0:0.1:4.0)
     DA_values = zeros(length(EtOH_values)) 
     Threads.@threads for (i, e) in collect(enumerate(EtOH_values))
         p = Parameters.ModelParameters(
@@ -109,14 +109,10 @@ function plot_with_shifted_sigmoid()
             connections,
             j,
             e,
-            # Parameters.g_h(EtOH),
-            shifted_sigmoid_1(e, Parameters.P_0_g_h, Parameters.P_M_g_h),
-            # Parameters.g_GIRK(e),
-            shifted_sigmoid_1(e, Parameters.P_0_g_GIRK, Parameters.P_M_g_GIRK),
-            # Parameters.g_AMPA_DA(EtOH),
-            shifted_sigmoid_1(e, Parameters.P_0_g_AMPA_DA, Parameters.P_M_g_AMPA_DA),
-            # Parameters.g_GABA(EtOH)
-            shifted_sigmoid_2(e, Parameters.P_0_g_GABA, Parameters.P_M_g_GABA)
+            normalized_sigmoid_1(e, Parameters.P_0_g_h, Parameters.P_M_g_h),
+            normalized_sigmoid_1(e, Parameters.P_0_g_GIRK, Parameters.P_M_g_GIRK),
+            normalized_sigmoid_1(e, Parameters.P_0_g_AMPA_DA, Parameters.P_M_g_AMPA_DA),
+            normalized_sigmoid_2(e, Parameters.P_0_g_GABA, Parameters.P_M_g_GABA)
         )
 
         u0 = SmallNetwork.get_initial_conditions(p)
@@ -153,7 +149,7 @@ function plot_6_D_and_E()
 
     plots_D = []
     plots_E = []
-    for EtOH in [0.0, 2.0, 3.0]
+    for EtOH in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
         p = Parameters.ModelParameters(
         100,  # N DA
         50, # N GABA
@@ -191,6 +187,7 @@ function plot_6_D_and_E()
             push!(spike_indices, fill(i, length(spike_times_i)))    
         end
         figure_E = Plots.scatter(spike_times, spike_indices,
+            title = "EtOH: $EtOH g/kg",
             xlabel = "Time (s)",
             ylabel = "DA unit",
             xlim=(24_000, 26_000),
@@ -202,8 +199,8 @@ function plot_6_D_and_E()
         push!(plots_E, figure_E)
     end
 
-    D = Plots.plot(plots_D..., layout = (3, 1), size = (1000, 1200))
-    E = Plots.plot(plots_E..., layout = (3, 1), size = (1000, 1200))
+    D = Plots.plot(plots_D..., layout = (length(plots_D), 1), size = (1000, 1200))
+    E = Plots.plot(plots_E..., layout = (length(plots_E), 1), size = (1000, 1200))
     Plots.savefig(D, joinpath(@__DIR__, "figure_6_D.svg"))
     Plots.savefig(E, joinpath(@__DIR__, "figure_6_E.svg"))
 
