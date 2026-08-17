@@ -1,16 +1,19 @@
 \documentclass{beamer}
 
 
-\usepackage{babel}
+\usepackage[english]{babel}
 \usepackage{amsmath}
 \usepackage{mathtools}
 \usepackage{derivative}
+\usepackage{csquotes}
+\usepackage{biblatex}
+\addbibresource{../report/bibliography.bib}
 \usepackage{xcolor}
 \usepackage{svg}
 \usepackage{hyperref}
 
 
-\title{Implementation of "Dynamical ventral tegmental area circuit mechanisms of alcohol-dependent dopamine release"}
+\title{Implementation of \enquote{Dynamical ventral tegmental area circuit mechanisms of alcohol-dependent dopamine release}}
 \date{03.09.2026}
 
 \DeclareMathOperator{\DA}{DA}
@@ -119,7 +122,7 @@ Equivalently, defining
 \]
 then
 \[
-    \odv{a_x} {t} = \frac{a_{\infty}(t) - a_x(t)}{\tau_a(t)}.
+    \odv{a_x} {t} = \frac{a_{\infty} - a_x}{\tau_a}.
 \]
 \end{frame}
 
@@ -168,7 +171,7 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
         \begin{column}{0.5\textwidth}
             \begin{itemize}
                 \item \textcolor{red}{EtOH affected currents}
-                \item leak conductance $g_l \in [0.13, 0.23]~ mS/cm^2$ to reflect heterogeneity
+                \item leak conductance $g_l \sim \mathcal{U}(0.13, 0.23)~ mS/cm^2$ to reflect heterogeneity
                 \item intrinsic pacemaking in range of $1-4 Hz$
             \end{itemize}
         \end{column}
@@ -221,6 +224,53 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
         \centering
         \includesvg[scale=0.475]{../scripts/DA/DA_tonic_NMDA_GABA_2.svg}
     \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Ethanol Effects}
+    McDaid et al\cite{mcdaid2008} (experiments with mice): 
+    \begin{itemize}
+        \item EtOH increases DA neuron firing rate when $I_h$ is present
+        \item EtOH decreases DA neuron firing rate when $I_h$ is blocked 
+    \end{itemize}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.375]{../scripts/figure_3/figure_3_B.svg}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Glutamatergic Input}
+    \begin{itemize}
+        \item 50 glutamatergic neurons emitting \enquote{spike trains}, modelled as Poisson processes with \textcolor{blue}{rate $\nu$}
+        \item enforced synchrony by alternating between synchronous and asynchronous epochs, with Poisson like mean duration of $4 s$
+        \item during synchronous epochs, a \textcolor{blue}{fraction $N_s$} of glutamatergic neurons emits spikes synchronously within $5 ms$ 
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Glu Input Visualization}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.2]{figures/glu_input_overview}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Glu Input Implementation}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.65]{../scripts/figure_1/figure_1_B.svg}
+        \caption{$\nu = 4 \mathrm{Hz}$ and $N_s = 28\%$ for high synchrony.}
+    \end{figure}
+\end{frame}
+
+
+\begin{frame}[allowframebreaks]
+    \frametitle{References} 
+    \nocite{diVolo2019}
+    \nocite{Morozova2016}
+    \printbibliography
 \end{frame}
 
 
