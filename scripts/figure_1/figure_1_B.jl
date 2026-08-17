@@ -18,8 +18,6 @@ times_sync, indices_sync = Glu.glu_spikes(N, Tmax, nu_glu, 0.28, interval_mean, 
 rate_sync, bins_sync = Utils.firing_rate_population(times_sync, bin_width, length(unique(indices_sync)))
 
 glu_plots_style = (
-    xlabel = "Time (s)",
-    ylabel = "Glu unit",
     legend = false,
     xlim = (60, 70),
     ylim = (0, 50),
@@ -32,8 +30,8 @@ glu_plots_style = (
 )
 
 rate_plots_style = (
-    xlabel = "Time (s)",
-    ylabel = "Glu firing rate (Hz)",
+    # xlabel = "Time (s)",
+    # ylabel = "Glu firing rate (Hz)",
     ylim = (0, 25),
     xlim = (0, 100),
     legend = false,
@@ -43,11 +41,12 @@ rate_plots_style = (
 plot_spikes_sync = Plots.scatter(
     times_sync, indices_sync;
     glu_plots_style...,
-    title = "High synchrony"
+    title = "High synchrony",
 )
 plot_rate_sync = Plots.plot(
     bins_sync[2:end], rate_sync;
-    rate_plots_style...
+    rate_plots_style...,
+    xlabel = "Time (s)"
 )
 
 
@@ -58,11 +57,14 @@ rate_async, bins_async = Utils.firing_rate_population(times_async, bin_width, le
 plot_spikes_async = Plots.scatter(
     times_async, indices_async;
     glu_plots_style...,
-    title = "Low synchrony"
+    title = "Low synchrony",
+    ylabel = "Glu unit",
 )
 plot_rate_async = Plots.plot(
     bins_async[2:end], rate_async;
-    rate_plots_style...
+    rate_plots_style...,
+    xlabel = "Time (s)",
+    ylabel = "Glu firing rate (Hz)",
 )
 
 p = Plots.plot(plot_spikes_async, plot_spikes_sync, plot_rate_async,plot_rate_sync)
