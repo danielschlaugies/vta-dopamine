@@ -15,7 +15,7 @@ plt_no_xticks = Plots.plot(
     EtOH, [Parameters.denormalized_sigmoid_1.(EtOH, 0.0, 1.0), Parameters.denormalized_sigmoid_2.(EtOH, 0.0, 1.0)];
     label=[latexstring("normalized ", L"g_h,\, g_\textrm{GIRK},\, g_\textrm{AMPA}") latexstring("normalized ", L"g_\textrm{GABA}")],
     xticks=false,
-    xlabel="EtOH concentration (g/kg)",
+    xlabel="EtOH concentration",
     linewidth=2,
     legend=:bottomright
 )
