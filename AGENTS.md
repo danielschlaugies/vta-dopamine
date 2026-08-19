@@ -10,11 +10,11 @@
 - Preserve units throughout: mV, ms, µF/cm², mS/cm², µM, and EtOH g/kg. Convert Hz↔ms⁻¹ explicitly at interfaces.
 - State the current sign convention once and use it in every ODE. Check reversal-potential behavior and dimensional consistency for each current.
 - Use the specified populations: 100 DA cells with `g_l ~ U(0.13,0.23)`, 50 GABA cells with `g_lg = 0.05 + 0.05(U(0,1)-0.5)`, and 10 distinct presynaptic GABA cells per DA cell.
-- DA cells are single-compartment HH-style cells (K, Ca, KCa, sNa, GIRK, Ih, leak, Na, AMPA, NMDA, GABA); GABA cells use the Wang–Buzsáki equations and all-to-all gap junctions.
+- DA cells are single-compartment HH-style cells (K, Ca, KCa, sNa, GIRK, Ih, leak, Na, AMPA, NMDA, GABA); GABA cells use the Wang–Buzsáki equations. Implement their "pairwise" gap junction as coupling each GABA cell to the GABA population-average membrane potential, not as a sum of pair currents.
 - Drive both populations with 50 Poisson Glu afferents; implement synchrony as 5-ms constrained synchronous windows, not an unrelated correlated-Poisson approximation.
 - Compute the 1-ms cumulative Glu signal and its continuous sigmoid coincidence gate exactly as stated; AMPA is activation × desensitization, NMDA activation only, with Mg²⁺ voltage block.
 - Model DA release as spike-triggered increments plus Michaelis–Menten uptake (`Vmax=0.004 µM/ms`, `Km=0.2 µM`) and sum individual DA concentrations for population output.
-- Apply EtOH only through the paper’s parameter maps: HCN, GIRK, DA AMPA (midpoint 0.4 g/kg), and GABA (midpoint 0.8 g/kg); slope is 0.1 g/kg unless explicitly studying an extension.
+- Apply EtOH only through the paper’s HCN, GIRK, DA AMPA, and GABA parameter maps. The paper uses `x = EtOH/(3 g/kg)`, with normalized midpoints 0.4 (HCN/GIRK/AMPA) and 0.8 (GABA) and slope 0.1; because the implementation accepts EtOH in g/kg, use the equivalent midpoints 1.2 and 2.4 g/kg and slope 0.3 g/kg.
 
 ## Julia implementation
 - Keep equations pure and parameterized; use typed structs, `Float64`, preallocated state/work arrays, and in-place RHS functions. Avoid globals, allocations, and dynamic dispatch in solver loops.
