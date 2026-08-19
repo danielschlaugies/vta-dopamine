@@ -1,6 +1,8 @@
 \documentclass{beamer}
 
 
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
 \usepackage[english]{babel}
 \usepackage{amsmath}
 \usepackage{mathtools}
@@ -17,14 +19,21 @@
 \date{03.09.2026}
 
 \DeclareMathOperator{\DA}{DA}
+\DeclareMathOperator{\GABA}{GABA}
+\DeclareMathOperator{\Hz}{Hz}
 
 \begin{document}
 
 \frame{\titlepage}
 
+\begin{frame}
+\frametitle{Objective}
+    Predict dopamine concentration at various ethanol concentrations.
+\end{frame}
+
 \section{Theory}
 \begin{frame}
-    According to Wright \& Zimmerman (1990), dopamine concentration is given by 
+    According to Wightman \& Zimmerman (1990), dopamine concentration is given by 
     \[
         \odv{[\DA]}{t} = [\DA]_{\max}\sum_{s}\fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
     \]
@@ -55,7 +64,7 @@ Cell membrane acts as a capacitor $\implies$
 
 \begin{frame}
     \[
-        C \odv{V}{t} = \underbrace{I_L}_{\text{leak current}} + \underbrace{I_K + I_{Na}}_{\text{ion currents}} + \underbrace{I_{add}}_{\text{additional, e.g. synaptic, currents}}
+        C \odv{V}{t} = \underbrace{I_L}_{\text{leak current}} + \underbrace{I_K + I_{Na}}_{\text{ionic currents}} + \underbrace{I_{add}}_{\text{additional, e.g. synaptic, currents}}
     \]
     Currents are of the form
     \[
@@ -64,7 +73,7 @@ Cell membrane acts as a capacitor $\implies$
     where
     \begin{itemize}
         \item $g_x$ maximal conductance of the channel,
-        \item $a_x$ dimensionless activation / gating variable of the channel,
+        \item $a_x$ dimensionless activation / gating variable of the channel $a_x \in [0, 1]$,
         \item $E_x$ reversal potential of the channel.
     \end{itemize}
 \end{frame}
@@ -88,11 +97,13 @@ Cell membrane acts as a capacitor $\implies$
         \[
         \frac{[L]^n}{[L]^n + K_d^n}
         \]
+    \pause
     \column{0.33\textwidth}
         Boltzmann equation
         \[
         \frac{1}{1 + \exp\left(-\frac{V - V_{1/2}}{k}\right)}
         \]
+    \pause
     \column{0.33\textwidth}
         ODE(s)
         \[
@@ -142,9 +153,9 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
 \begin{frame}
     \frametitle{di Volo Model} 
     \begin{itemize}
-        \item population of 50 DA neurons
-        \item population of 100 GABA neurons, projecting to DA neurons and interconnected
-        \item Glutamatergic input, yielding addional synaptic currents
+        \item population of 100 DA neurons
+        \item population of 50 GABA neurons, projecting to DA neurons and interconnected
+        \item Glutamatergic input, yielding additional synaptic currents
         \item EtOH effects taken into account by modulating model parameters
     \end{itemize}
     \begin{figure}
@@ -172,7 +183,7 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
             \begin{itemize}
                 \item \textcolor{red}{EtOH affected currents}
                 \item leak conductance $g_l \sim \mathcal{U}(0.13, 0.23)~ mS/cm^2$ to reflect heterogeneity
-                \item intrinsic pacemaking in range of $1-4 Hz$
+                \item intrinsic pacemaking in range of $1-4 \Hz$
             \end{itemize}
         \end{column}
         \begin{column}{0.5\textwidth}
@@ -227,7 +238,92 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
 \end{frame}
 
 \begin{frame}
+    \frametitle{di Volo GABA Neurons}
+    Follows Wang-Buszaki model
+    \[
+        c_m \odv{V}{t} = \overbrace{I_{leak} + I_K + I_{Na}}^{\text{intrinsic currents}} + \underbrace{I_{el}}_{\text{electric coupling}} + \underbrace{I_{AMPA} + I_{NMDA}}_{\text{synaptic currents}}
+    \]
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{itemize}
+                \item leak conductance $g_{lg} \sim \mathcal{U}(0.025, 0.075)~ mS/cm^2$ to reflect heterogeneity
+                \item intrinsic pacemaking in range of $12-22 \Hz$, with mean $ 19 \Hz$
+                \item $g_{lg} = 0.05 \Hz$ corresponds to frequency of $17 \Hz$
+                \item GABA neurons are coupled with each other
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[scale=0.25]{figures/gaba_neuron}
+            \end{figure} 
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.7]{../scripts/GABA/gaba_neuron_single.svg}
+    \end{figure}
+\end{frame}
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.7]{../scripts/GABA/gaba_neuron_leak_conductance_frequency.svg}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Electric Coupling between GABA Neurons}
+    Current on $i$-th GABA neuron
+    \[
+        I_{el} = g_{el} (V - v_i),
+    \]
+    where $V$ is the average membrane potential of the whole GABA population.
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.55]{../scripts/GABA/gaba_coupling_spikes_comparison.svg}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Intracircuit Coupling}
+    Each DA neuron receives synaptic GABA input from 10 randomly chosen GABA neurons via
+    \[
+        \odv{\GABA_i}{t} = \frac{g_{\textrm{spike}}(v_i)(1 - \GABA_i)}{\tau_{\textrm{gact}}} - \frac{(1 - g_{\textrm{spike}}(v_i))\GABA_i}{\tau_{\textrm{gdeact}}},
+    \]
+    where $g_{\textrm{spike}}(v_i) = \frac{1}{1 + \exp(-v_i / 2)}.$
+    Gives GABA gating on DA neuron
+    \[
+        \GABA(t) = \sum_{i=1}^{10} \GABA_i(t) / 10.
+    \]
+    Inhibitory GABA current on DA neuron is then given by
+    \[
+        I_{GABA} = g_{GABA} \GABA(t) (E_{GABA} - V).
+    \]
+\end{frame}
+
+\begin{frame}
     \frametitle{Ethanol Effects}
+    \begin{itemize}
+        \item EtOH affects/opens HCN channels ($I_h$) (McDaid et al, 2008 \cite{mcdaid2008}) and GIRK channels ($I_{GIRK}$) (Kobayashi et al, 1999 \cite{Kobayashi1999}),
+        \item as well as AMPA and GABA (TODO: insert references)
+        \pause
+        \item smooth dependence on EtOH modelled by changing conductances in a sigmoidal manner
+    \end{itemize}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.4]{../scripts/misc/etoh_sigmoid_no_xticks.svg}
+    \end{figure}
+    \begin{itemize}
+        \item calibration according to known range without EtOH, respectively their changes during EtOH influence from \textit{in vitro} experiments.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Quantitative Ethanol Effects}
     McDaid et al\cite{mcdaid2008} (experiments with mice): 
     \begin{itemize}
         \item EtOH increases DA neuron firing rate when $I_h$ is present
@@ -263,6 +359,10 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
         \includesvg[scale=0.65]{../scripts/figure_1/figure_1_B.svg}
         \caption{$\nu = 4 \mathrm{Hz}$ and $N_s = 28\%$ for high synchrony.}
     \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Outlook}
 \end{frame}
 
 
