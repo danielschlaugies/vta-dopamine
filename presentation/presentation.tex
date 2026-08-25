@@ -1,5 +1,7 @@
-\documentclass{beamer}
+\documentclass[10pt, aspectratio=169]{beamer}
 
+\usetheme{moloch}
+\setbeamertemplate{footline}[frame number]
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -8,8 +10,20 @@
 \usepackage{mathtools}
 \usepackage{derivative}
 \usepackage{csquotes}
-\usepackage{biblatex}
+\usepackage[
+    maxbibnames=3,
+    url=false,
+    eprint=false,
+    isbn=false,
+]{biblatex}
 \addbibresource{../report/bibliography.bib}
+\AtEveryBibitem{
+    \clearfield{note}
+    \clearfield{pages}
+}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{appendixnumberbeamer}
 \usepackage{xcolor}
 \usepackage{svg}
 \usepackage{hyperref}
@@ -17,6 +31,7 @@
 
 \title{Implementation of \enquote{Dynamical ventral tegmental area circuit mechanisms of alcohol-dependent dopamine release}}
 \date{03.09.2026}
+\author{Daniel Schlaugies}
 
 \DeclareMathOperator{\DA}{DA}
 \DeclareMathOperator{\GABA}{GABA}
@@ -26,29 +41,38 @@
 
 \frame{\titlepage}
 
+\section{Introduction}
+\begin{frame}
+    \frametitle{Introduction}
+    \begin{itemize}
+        \item ventral tegmental area (VTA): brain region, in particular contains dopaminergic neurons, associated with reward-related cognition processes
+        \item dopamine (DA): neurotransmitter, plays major role in behavior and reward system 
+        \item Ethanol (EtOH): widely used recreational drug, effects dopamine neurons
+    \end{itemize}
+    \pause
+    Hypothesis of di Volo et al.: \enquote{alcohol directly inﬂuences the computational properties of the VTA, which leads to dysregulation of DA levels in projection areas}
+\end{frame}
+
 \begin{frame}
 \frametitle{Objective}
-    Predict dopamine concentration at various ethanol concentrations.
+    Faithfully implement the model of di Volo et al. and estimate dopamine concentration at various ethanol concentrations.
+
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.5]{figures/di_Volo_fig_6A}
+        \caption{Average dopamine concentration per EtOH concentration. Plot by di Volo et al., \cite{diVolo2019}}
+    \end{figure}
 \end{frame}
 
 \section{Theory}
-\begin{frame}
-    According to Wightman \& Zimmerman (1990), dopamine concentration is given by 
-    \[
-        \odv{[\DA]}{t} = [\DA]_{\max}\sum_{s}\fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
-    \]
-\end{frame}
 
-\begin{frame}
-\frametitle{Nernst-Potential} 
-
-\end{frame}
 
 \begin{frame}
 \frametitle{Hodgkin-Huxley model}
 \begin{figure}
 \centering    
 \includegraphics[scale=0.5]{figures/hodgkin-huxley}
+\caption{Schematic diagram, Gerstner et al. \cite{Gerstner2014}}
 \end{figure}
 \pause
 Kirchhoff's law (conservation of charge) $\implies$ 
@@ -58,7 +82,7 @@ I(t) = I_C(t) + I_L(t) + I_{Na}(t) + I_K(t)
 \pause
 Cell membrane acts as a capacitor $\implies$
 \[
-    I_C(t) = I_C(t) = \odv{Q(t)}{t} = C \odv{V(t)}{t} 
+    I_C(t) = \odv{Q(t)}{t} = C \odv{V(t)}{t} 
 \]
 \end{frame}
 
@@ -79,37 +103,26 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \begin{frame}
-    \begin{itemize}
-        \item gating $a_x$ can depend on voltage, ligand concentration and other factors.
-    \end{itemize}
+    \frametitle{Ion Channels}
+    Gating $a_x$ can depend on voltage, ligand concentration and other factors.
     \begin{figure}
         \centering
-        \includegraphics[scale=0.4]{figures/ion_channels}
+        \includegraphics[scale=0.3]{figures/U13-005-Ion-Channels}
+        \caption{Categories of Ion channels, image by Emma Cornelius [CC BY-NC-ND], \url{https://uen.pressbooks.pub/app/uploads/sites/462/2024/08/U13-005-Ion-Channels.png} }
     \end{figure}
-
 \end{frame}
 \begin{frame}
-    Common choices for $a_x$:
+    \frametitle{Gating Functions}
+    Common choices for gating function $a_x$:
     \vspace{1em}
-    \begin{columns}
-    \column{0.33\textwidth}
-        Hill equation \\
-        \[
-        \frac{[L]^n}{[L]^n + K_d^n}
-        \]
-    \pause
-    \column{0.33\textwidth}
-        Boltzmann equation
-        \[
-        \frac{1}{1 + \exp\left(-\frac{V - V_{1/2}}{k}\right)}
-        \]
-    \pause
-    \column{0.33\textwidth}
-        ODE(s)
-        \[
-        \odv{a_x} {t} = \alpha_x (1 - a_x) - \beta_x a_x
-        \]
-    \end{columns}
+    \begin{table}
+        \centering
+        \begin{tabular}{r c}
+        Hill equation & $ \frac{[L]^n}{[L]^n + K_d^n} $ \vspace{1em}\\
+        Boltzmann equation & $ \frac{1}{1 + \exp\left(-\frac{V - V_{1/2}}{k}\right)} $ \vspace{1em}\\
+        ODE(s) &  $ \odv{a_x} {t} = \alpha_x (1 - a_x) - \beta_x a_x $
+        \end{tabular}
+    \end{table}
 \end{frame}
 
 \begin{frame}
@@ -137,19 +150,9 @@ then
 \]
 \end{frame}
 
-\begin{frame}
-\frametitle{Sodium Channels}
-\begin{itemize}
-    \item three activation particles $(m)$
-    \item one inactivation particle $(h)$
-    \item kinetics of inactivation is slower than activation
-\end{itemize}
-\[
-    I_Na = g_{Na} m^3 h (E_{Na} - V),
-\]
-where $m$ and $h$ are voltage and time-dependent probabilities of each gating particle existing in its permissive state.
-\end{frame}
 
+
+\section{di Volo Model}
 \begin{frame}
     \frametitle{di Volo Model} 
     \begin{itemize}
@@ -160,36 +163,32 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
     \end{itemize}
     \begin{figure}
         \centering
-        \includegraphics[scale=0.3]{figures/di_volo_model_schematic}
+        \includegraphics[scale=0.25]{figures/di_volo_model_schematic}
+        \caption{Model overview, di Volo et al. \cite{diVolo2019}}
     \end{figure}
 \end{frame}
 
-\begin{frame}
-    \frametitle{Comparison of Sodium Gatings}
-    \begin{figure}
-        \centering
-        \includegraphics[scale=0.18]{../scripts/misc/da_sodium_activation_comparison}
-    \end{figure}
-\end{frame}
+
 
 \begin{frame}
     \frametitle{di Volo DA Neurons}
     \begin{align*}
-        c_m \odv{V}{t} &= \overbrace{I_{leak} + I_K + I_{Ca} + I_{K, Ca} + I_{sNa} + I_{Na} +  \textcolor{red}{I_{GIRK} + I_h}}^{\text{intrinsic currents}} \\
-        &+ \underbrace{ \textcolor{red}{I_{AMPA} + I_{NMDA}} + I_{GABA}}_{\text{synaptic currents}}
+        c_m \odv{V}{t} = \overbrace{I_{leak} + I_K + I_{Ca} + I_{K, Ca} + I_{sNa} + I_{Na} +  \textcolor{red}{I_{GIRK} + I_h}}^{\text{intrinsic currents}} 
+        + \overbrace{ \textcolor{red}{I_{AMPA} + I_{NMDA}} + I_{GABA}}^{\text{synaptic currents}}
     \end{align*}
     \begin{columns}
-        \begin{column}{0.5\textwidth}
+        \begin{column}{0.4\textwidth}
             \begin{itemize}
                 \item \textcolor{red}{EtOH affected currents}
                 \item leak conductance $g_l \sim \mathcal{U}(0.13, 0.23)~ mS/cm^2$ to reflect heterogeneity
                 \item intrinsic pacemaking in range of $1-4 \Hz$
             \end{itemize}
         \end{column}
-        \begin{column}{0.5\textwidth}
+        \begin{column}{0.6\textwidth}
             \begin{figure}
                 \centering
-                \includegraphics[scale=0.25]{figures/da_neuron}
+                \includegraphics[scale=0.2]{figures/da_neuron}
+                \caption{DA neuron, di Volo et al. \cite{diVolo2019}}
             \end{figure} 
         \end{column}
     \end{columns}
@@ -237,25 +236,35 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
     \end{figure}
 \end{frame}
 
+\begin{frame}[label=modeloverview]
+    \frametitle{di Volo Model Overview}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.35]{figures/di_volo_model_schematic}
+        \caption{Model schematic, di Volo et al. \cite{diVolo2019}}
+    \end{figure}
+\end{frame}
+
 \begin{frame}
     \frametitle{di Volo GABA Neurons}
     Follows Wang-Buszaki model
     \[
-        c_m \odv{V}{t} = \overbrace{I_{leak} + I_K + I_{Na}}^{\text{intrinsic currents}} + \underbrace{I_{el}}_{\text{electric coupling}} + \underbrace{I_{AMPA} + I_{NMDA}}_{\text{synaptic currents}}
+        c_m \odv{V}{t} = \underbrace{I_{leak} + I_K + I_{Na}}_{\text{intrinsic currents}} + \underbrace{I_{el}}_{\text{electric coupling}} + \underbrace{I_{AMPA} + I_{NMDA}}_{\text{synaptic currents}}
     \]
     \begin{columns}
         \begin{column}{0.5\textwidth}
             \begin{itemize}
-                \item leak conductance $g_{lg} \sim \mathcal{U}(0.025, 0.075)~ mS/cm^2$ to reflect heterogeneity
+                \item leak conductance $g_{lg} \sim \mathcal{U}(0.025, 0.075)~ mS/cm^2$ reflecting heterogeneity
                 \item intrinsic pacemaking in range of $12-22 \Hz$, with mean $ 19 \Hz$
                 \item $g_{lg} = 0.05 \Hz$ corresponds to frequency of $17 \Hz$
-                \item GABA neurons are coupled with each other
+                \item GABA neurons are coupled with each other through \enquote{gap junctions}
             \end{itemize}
         \end{column}
         \begin{column}{0.5\textwidth}
             \begin{figure}
                 \centering
                 \includegraphics[scale=0.25]{figures/gaba_neuron}
+                \caption{GABA neuron, di Volo et al. \cite{diVolo2019}}
             \end{figure} 
         \end{column}
     \end{columns}
@@ -288,6 +297,168 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
     \end{figure}
 \end{frame}
 
+\againframe{modeloverview}
+\begin{frame}
+    \frametitle{Glutamatergic Input}
+    \begin{itemize}
+        \item 50 glutamatergic neurons emitting \enquote{spike trains}, modelled as Poisson processes with \textcolor{blue}{rate $\nu$}
+        \item enforced synchrony by alternating between synchronous and asynchronous epochs, with Poisson like mean duration of $4 s$
+        \item during synchronous epochs, a \textcolor{blue}{fraction $N_s$} of glutamatergic neurons emits spikes synchronously within $5 ms$ 
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Glu Input Visualization}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.19]{figures/glu_input_overview}
+        \caption{Image generated using ChatGPT (OpenAI)}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Glu Input Implementation}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.65]{../scripts/figure_1/figure_1_B.svg}
+        \caption{$\nu = 4 \mathrm{Hz}$ and $N_s = 28\%$ for high synchrony.}
+    \end{figure}
+\end{frame}
+
+\againframe{modeloverview}
+\begin{frame}
+    \frametitle{Circuit Mechanisms}
+    % \begin{tikzpicture}[remember picture, overlay]
+    %     \node[inner sep=0pt] at (current page.center) {
+    %         \includegraphics[width=\paperwidth, height=\paperheight, keepaspectratio]{../scripts/misc/morozova_like_figure_2}
+    %     };
+    % \end{tikzpicture}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.125]{../scripts/misc/morozova_like_figure_2}
+    \end{figure}
+\end{frame}
+
+
+\section{Dopamine Release}
+\begin{frame}
+    \frametitle{Dopamine Release}
+    According to Wightman \& Zimmerman (1990), dopamine concentration is given by 
+    \[
+        \odv{[\DA]}{t} = [\DA]_{\max}\sum_{\text{spikes}~t_s}\fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
+    \]
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.35]{figures/Reuptake_both.png}
+        \caption{Neuron synapse during neurotransmitter re-uptake. Wikimedia Commons, [public domain] \url{https://commons.wikimedia.org/wiki/File:Reuptake_both.png}}
+    \end{figure} 
+\end{frame}
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.25]{../scripts/misc/morozova_like_figure_12}
+    \end{figure}
+\end{frame}
+
+
+\section{Ethanol Effects}
+\begin{frame}
+    \frametitle{Ethanol Effects}
+    \begin{itemize}
+        \item EtOH opens HCN channels ($I_h$) (McDaid et al, 2008 \cite{mcdaid2008}) and GIRK channels ($I_{GIRK}$) (Kobayashi et al, 1999 \cite{Kobayashi1999}),
+        \item as well as AMPA and GABA (TODO: insert references)
+        \pause
+        \item smooth dependence on EtOH modelled by changing conductances in a sigmoidal manner
+    \end{itemize}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.4]{../scripts/misc/etoh_sigmoid_no_xticks.svg}
+    \end{figure}
+    \begin{itemize}
+        \item calibration according to known range without EtOH, respectively their changes during EtOH influence from \textit{in vitro} experiments.
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Ethanol Effects on HCN Current}
+    McDaid et al\cite{mcdaid2008} (experiments with mice): 
+    \begin{itemize}
+        \item EtOH increases DA neuron firing rate when $I_h$ is present
+        \item EtOH decreases DA neuron firing rate when $I_h$ is blocked 
+    \end{itemize}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.3]{../scripts/figure_3/figure_3_B.svg}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \begin{figure}
+        \centering
+        \includesvg[scale=0.3]{../scripts/misc/etoh_sigmoid_di_Volo.svg}
+    \end{figure}
+\end{frame}
+
+\section{Implementation Details}
+\begin{frame}
+    \frametitle{Implementation Details}    
+    \begin{itemize}
+        \item Implementation in Julia, using \textrm{DifferentialEquations.jl}
+        \item Matlab / C++ implementation of parts of Morozova et al. 2016 \cite{Morozova2016} available
+        \item Euler integration with $\Delta t = 0.02~\textrm{ms}$, as in Morozova et al. \cite{Morozova2016}
+        \item glu input sampled with $1 \textrm{ms}$ resolution, as in Morozova et al. \cite{Morozova2016}
+        \item spike detection by upward threshold crossing of $-40~\textrm{mV}$ ($0 ~\textrm{mV}$ for GABA)
+        \item initial conditions similar as in Morozova et al. \cite{Morozova2016}, e.g. $V_{0, DA} = -60~\textrm{mV}$, $V_{0, GABA} = -40~\textrm{mV}$ and gating variables at their steady state values
+    \end{itemize}
+\end{frame}
+
+
+
+
+
+\begin{frame}
+\frametitle{Sodium Channels}
+\begin{itemize}
+    \item three activation particles $(m)$
+    \item one inactivation particle $(h)$
+    \item kinetics of inactivation is slower than activation
+\end{itemize}
+\[
+    I_{Na} = g_{Na} m^3 h (E_{Na} - V),
+\]
+where $m$ and $h$ are voltage and time-dependent probabilities of each gating particle existing in its permissive state.
+\end{frame}
+\begin{frame}
+    \frametitle{Comparison of Sodium Gatings}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.17]{../scripts/misc/da_sodium_activation_comparison}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Outlook}
+\end{frame}
+
+\begin{frame}[standout]
+    Thank you!
+\end{frame}
+
+\begin{frame}
+    \frametitle{Acknowledgements}
+\end{frame}
+
+\begin{frame}[allowframebreaks]
+    \frametitle{References} 
+    \tiny
+    \setlength{\bibitemsep}{0.25\baselineskip}
+    \nocite{diVolo2019}
+    \nocite{Morozova2016}
+    \printbibliography[heading=none]
+\end{frame}
+
+\appendix
+% \section{Backup Slides}
 \begin{frame}
     \frametitle{Intracircuit Coupling}
     Each DA neuron receives synaptic GABA input from 10 randomly chosen GABA neurons via
@@ -306,72 +477,18 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
 \end{frame}
 
 \begin{frame}
-    \frametitle{Ethanol Effects}
-    \begin{itemize}
-        \item EtOH affects/opens HCN channels ($I_h$) (McDaid et al, 2008 \cite{mcdaid2008}) and GIRK channels ($I_{GIRK}$) (Kobayashi et al, 1999 \cite{Kobayashi1999}),
-        \item as well as AMPA and GABA (TODO: insert references)
-        \pause
-        \item smooth dependence on EtOH modelled by changing conductances in a sigmoidal manner
-    \end{itemize}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.4]{../scripts/misc/etoh_sigmoid_no_xticks.svg}
-    \end{figure}
-    \begin{itemize}
-        \item calibration according to known range without EtOH, respectively their changes during EtOH influence from \textit{in vitro} experiments.
-    \end{itemize}
+    \frametitle{Channel Kinetics - Analytic Solution}
+    \[
+        \odv{a_x} {t} = \frac{a_\infty - a_x}{\tau_a}
+    \] 
+    is solved by
+    \[
+        a_x(t) = a_\infty + (a_x(0) - a_\infty) \exp(-t / \tau_a).
+    \]
 \end{frame}
 
 \begin{frame}
-    \frametitle{Quantitative Ethanol Effects}
-    McDaid et al\cite{mcdaid2008} (experiments with mice): 
-    \begin{itemize}
-        \item EtOH increases DA neuron firing rate when $I_h$ is present
-        \item EtOH decreases DA neuron firing rate when $I_h$ is blocked 
-    \end{itemize}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.375]{../scripts/figure_3/figure_3_B.svg}
-    \end{figure}
+    TODO: explain how synaptic activations are derived from glu input (spike trains) 
 \end{frame}
-
-\begin{frame}
-    \frametitle{Glutamatergic Input}
-    \begin{itemize}
-        \item 50 glutamatergic neurons emitting \enquote{spike trains}, modelled as Poisson processes with \textcolor{blue}{rate $\nu$}
-        \item enforced synchrony by alternating between synchronous and asynchronous epochs, with Poisson like mean duration of $4 s$
-        \item during synchronous epochs, a \textcolor{blue}{fraction $N_s$} of glutamatergic neurons emits spikes synchronously within $5 ms$ 
-    \end{itemize}
-\end{frame}
-
-\begin{frame}
-    \frametitle{Glu Input Visualization}
-    \begin{figure}
-        \centering
-        \includegraphics[scale=0.2]{figures/glu_input_overview}
-    \end{figure}
-\end{frame}
-
-\begin{frame}
-    \frametitle{Glu Input Implementation}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.65]{../scripts/figure_1/figure_1_B.svg}
-        \caption{$\nu = 4 \mathrm{Hz}$ and $N_s = 28\%$ for high synchrony.}
-    \end{figure}
-\end{frame}
-
-\begin{frame}
-    \frametitle{Outlook}
-\end{frame}
-
-
-\begin{frame}[allowframebreaks]
-    \frametitle{References} 
-    \nocite{diVolo2019}
-    \nocite{Morozova2016}
-    \printbibliography
-\end{frame}
-
 
 \end{document}
