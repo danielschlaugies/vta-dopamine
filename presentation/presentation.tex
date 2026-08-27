@@ -1,7 +1,7 @@
 \documentclass[10pt, aspectratio=169]{beamer}
 
 \usetheme{moloch}
-\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{footline}[frame number]{}
 
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -127,30 +127,7 @@ Cell membrane acts as a capacitor $\implies$
     \end{table}
 \end{frame}
 
-\begin{frame}
-\frametitle{Channel Kinetics} 
-Two-state process
-\[
-    \text{open} \xrightleftharpoons[\alpha_x]{\beta_x} \text{closed}
-\]
-\[
-    \odv{a_x} {t} = \alpha_x (1 - a_x) - \beta_x a_x
-\]
-\begin{itemize}
-    \item $a_x$ fraction of open channels,
-    \item $\alpha_x$ opening rate,
-    \item $\beta_x$ closing rate.
-\end{itemize}
-\pause
-Equivalently, defining
-\[
-    a_{\infty} = \frac{\alpha_x}{\alpha_x + \beta_x}, \quad \tau_a = \frac{1}{\alpha_x + \beta_x},
-\]
-then
-\[
-    \odv{a_x} {t} = \frac{a_{\infty} - a_x}{\tau_a}.
-\]
-\end{frame}
+
 
 
 
@@ -218,17 +195,20 @@ then
 
 \begin{frame}
     \frametitle{DA Response to Synaptic Input} 
-    \begin{itemize}
-        \item $I_{AMPA}$ and $I_{NMDA}$ are excitatory inputs
-        \item $I_{GABA}$ models inhibitory input
-    \end{itemize}
-\end{frame}
-
-\begin{frame}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.475]{../scripts/DA/DA_tonic_NMDA_GABA_1.svg}
-    \end{figure}
+    \begin{columns}
+        \begin{column}{0.25\textwidth}
+            \begin{itemize}
+                \item $I_{AMPA}$ and $I_{NMDA}$ are excitatory inputs
+                \item $I_{GABA}$ models inhibitory input
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.75\textwidth}
+            \begin{figure}
+                \centering
+                \includesvg[scale=0.425]{../scripts/DA/DA_tonic_NMDA_GABA_1.svg}
+            \end{figure}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}
@@ -287,7 +267,7 @@ then
 \end{frame}
 
 \begin{frame}
-    \frametitle{Electric Coupling between GABA Neurons}
+    \frametitle{Electrical Coupling between GABA Neurons}
     Current on $i$-th GABA neuron
     \[
         I_{el} = g_{el} (V - v_i),
@@ -531,6 +511,31 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
 \end{frame}
 
 \begin{frame}
+\frametitle{Channel Kinetics} 
+Two-state process
+\[
+    \text{open} \xrightleftharpoons[\alpha_x]{\beta_x} \text{closed}
+\]
+\[
+    \odv{a_x} {t} = \alpha_x (1 - a_x) - \beta_x a_x
+\]
+\begin{itemize}
+    \item $a_x$ fraction of open channels,
+    \item $\alpha_x$ opening rate,
+    \item $\beta_x$ closing rate.
+\end{itemize}
+\pause
+Equivalently, defining
+\[
+    a_{\infty} = \frac{\alpha_x}{\alpha_x + \beta_x}, \quad \tau_a = \frac{1}{\alpha_x + \beta_x},
+\]
+then
+\[
+    \odv{a_x} {t} = \frac{a_{\infty} - a_x}{\tau_a}.
+\]
+\end{frame}
+
+\begin{frame}
     \frametitle{Channel Kinetics - Analytic Solution}
     \[
         \odv{a_x} {t} = \frac{a_\infty - a_x}{\tau_a}
@@ -545,7 +550,7 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
     \frametitle{Excitatory Glutamatergic Input}
     TODO: insert plots here for better illustration 
     \begin{itemize}
-        \item Each glu spike increases its respective signal by one unit for one millisecond, i.e. $ q_i(t) = \sum_{\text{spike times } t_{ij}} \mathbbm{1}_{[t_{ij}, t_{ij} + 1]}(t)$
+        \item Each glu spike increases its respective signal by one unit for one millisecond $ q_i(t) = \sum_{\text{spike times } t_{ij}} \mathbbm{1}_{[t_{ij}, t_{ij} + 1]}(t)$
         \item cumulative signal $Q(t) = \sum_{i=1}^{50} q_i(t)$
         \item synaptic input $j(t) = 1 / (1 + \exp(-(Q(t) - 9) / 1.3))$
         \item open probability of synapse then follows the ODE
