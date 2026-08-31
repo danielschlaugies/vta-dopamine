@@ -110,7 +110,7 @@ Cell membrane acts as a capacitor $\implies$
     \begin{figure}
         \centering
         \includegraphics[scale=0.3]{figures/U13-005-Ion-Channels}
-        \caption{Categories of Ion channels, image by Emma Cornelius [CC BY-NC-ND], \url{https://uen.pressbooks.pub/app/uploads/sites/462/2024/08/U13-005-Ion-Channels.png} }
+        \caption{Categories of ion channels, image by Emma Cornelius [CC BY-NC-ND], \url{https://uen.pressbooks.pub/app/uploads/sites/462/2024/08/U13-005-Ion-Channels.png} }
     \end{figure}
 \end{frame}
 \begin{frame}
@@ -414,10 +414,10 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \begin{frame}
-    \frametitle{Normalised EtOH} 
+    \frametitle{Normalized EtOH} 
     \begin{columns}
         \begin{column}{0.5\textwidth}
-            Using normalised EtOH concentration $\tilde{x} = x / 3$
+            Using normalized EtOH concentration $\tilde{x} = x / 3$
             \begin{figure}
                 \centering
                 \includesvg[scale=0.45]{../scripts/misc/etoh_sigmoid_changed_sigmoid.svg}
@@ -427,10 +427,20 @@ Cell membrane acts as a capacitor $\implies$
         \begin{column}{0.5\textwidth}
             \begin{figure}
                 \centering
-                \includegraphics[scale=0.35]{../scripts/figure_6/figure_6_A_sigmoid_shifted.png}
+                % \includegraphics[scale=0.35]{../scripts/figure_6/figure_6_A_sigmoid_shifted.png}
+                \includesvg[scale=0.45]{../scripts/figure_6/figure_6_A_comparison.svg}
             \end{figure} 
         \end{column}
     \end{columns}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Possible Reasons for Discrepancy}
+    \begin{itemize}
+        \item Implementation is not reproducing \enquote{bursts} (yet) TODO insert plot of figure 2 here and explain burst measure
+        \item changes to the model, respectively used activation functions
+        \item parameters, e.g. $[\DA]_{\max}$, partially inferred from previous paper Morozova et al., might be different in di Volo et al. model
+    \end{itemize}
 \end{frame}
 
 \section{Implementation Details}
@@ -443,43 +453,18 @@ Cell membrane acts as a capacitor $\implies$
         \item glu input sampled with $1 \textrm{ms}$ resolution, as in Morozova et al. \cite{Morozova2016}
         \item spike detection by upward threshold crossing of $-40~\textrm{mV}$ ($0 ~\textrm{mV}$ for GABA)
         \item initial conditions similar as in Morozova et al. \cite{Morozova2016}, e.g. $V_{0, DA} = -60~\textrm{mV}$, $V_{0, GABA} = -40~\textrm{mV}$ and gating variables at their steady state values
+        \item missing parameters, e.g. $[\DA]_{\max}$, taken from Morozova et al. \cite{Morozova2016}
     \end{itemize}
 \end{frame}
 
-
-
-
-
-\begin{frame}
-\frametitle{Sodium Channels}
-\begin{itemize}
-    \item three activation particles $(m)$
-    \item one inactivation particle $(h)$
-    \item kinetics of inactivation is slower than activation
-\end{itemize}
-\[
-    I_{Na} = g_{Na} m^3 h (E_{Na} - V),
-\]
-where $m$ and $h$ are voltage and time-dependent probabilities of each gating particle existing in its permissive state.
-\end{frame}
-\begin{frame}
-    \frametitle{Comparison of Sodium Gatings}
-    \begin{figure}
-        \centering
-        \includegraphics[scale=0.17]{../scripts/misc/da_sodium_activation_comparison}
-    \end{figure}
-\end{frame}
 
 \begin{frame}
     \frametitle{Outlook}
 \end{frame}
 
 \begin{frame}[standout]
-    Thank you!
-\end{frame}
-
-\begin{frame}
     \frametitle{Acknowledgements}
+    Thank you!
 \end{frame}
 
 \begin{frame}[allowframebreaks]
@@ -544,6 +529,35 @@ then
     \[
         a_x(t) = a_\infty + (a_x(0) - a_\infty) \exp(-t / \tau_a).
     \]
+\end{frame}
+
+\begin{frame}
+\frametitle{Sodium Channels}
+\begin{itemize}
+    \item three activation particles $(m)$
+    \item one inactivation particle $(h)$
+    \item kinetics of inactivation is slower than activation
+\end{itemize}
+\[
+    I_{Na} = g_{Na} m^3 h (E_{Na} - V),
+\]
+where $m$ and $h$ are voltage and time-dependent probabilities of each gating particle existing in its permissive state.
+\end{frame}
+
+\begin{frame}
+    \frametitle{Comparison of DA Sodium Gatings}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.17]{../scripts/misc/da_sodium_activation_comparison}
+    \end{figure}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Comparison of GABA Sodium Gatings}
+    \begin{figure}
+        \centering
+        \includegraphics[scale=0.17]{../scripts/misc/gaba_sodium_activation_comparison}
+    \end{figure}
 \end{frame}
 
 \begin{frame}
