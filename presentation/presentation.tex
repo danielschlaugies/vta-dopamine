@@ -17,6 +17,9 @@
     url=false,
     eprint=false,
     isbn=false,
+    useprefix=true,
+    style=authoryear,
+    sorting=nyt
 ]{biblatex}
 \addbibresource{../report/bibliography.bib}
 \AtEveryBibitem{
@@ -41,7 +44,9 @@
 
 \begin{document}
 
-\frame{\titlepage}
+\begin{frame}[plain, noframenumbering]
+    \titlepage
+\end{frame}
 
 \section{Introduction}
 \begin{frame}
@@ -62,7 +67,7 @@
     \begin{figure}
         \centering
         \includegraphics[scale=0.5]{figures/di_Volo_fig_6A}
-        \caption{Average dopamine concentration per EtOH concentration. Plot by di Volo et al., \cite{diVolo2019}}
+        \caption{Average dopamine concentration per EtOH concentration. Plot by \cite{diVolo2019}}
     \end{figure}
 \end{frame}
 
@@ -74,7 +79,7 @@
 \begin{figure}
 \centering    
 \includegraphics[scale=0.5]{figures/hodgkin-huxley}
-\caption{Schematic diagram, Gerstner et al. \cite{Gerstner2014}}
+\caption{Schematic diagram, \cite{Gerstner2014}}
 \end{figure}
 \pause
 Kirchhoff's law (conservation of charge) $\implies$ 
@@ -143,7 +148,7 @@ Cell membrane acts as a capacitor $\implies$
     \begin{figure}
         \centering
         \includegraphics[scale=0.25]{figures/di_volo_model_schematic}
-        \caption{Model overview, di Volo et al. \cite{diVolo2019}}
+        \caption{Model overview, \cite{diVolo2019}}
     \end{figure}
 \end{frame}
 
@@ -167,7 +172,7 @@ Cell membrane acts as a capacitor $\implies$
             \begin{figure}
                 \centering
                 \includegraphics[scale=0.2]{figures/da_neuron}
-                \caption{DA neuron, di Volo et al. \cite{diVolo2019}}
+                \caption{DA neuron, \cite{diVolo2019}}
             \end{figure} 
         \end{column}
     \end{columns}
@@ -223,13 +228,13 @@ Cell membrane acts as a capacitor $\implies$
     \begin{figure}
         \centering
         \includegraphics[scale=0.35]{figures/di_volo_model_schematic}
-        \caption{Model schematic, di Volo et al. \cite{diVolo2019}}
+        \caption{Model schematic, \cite{diVolo2019}}
     \end{figure}
 \end{frame}
 
 \begin{frame}
     \frametitle{di Volo GABA Neurons}
-    Follows Wang-Buszaki model
+    Follows \cite{Wang1996} model
     \[
         c_m \odv{V}{t} = \underbrace{I_{leak} + I_K + I_{Na}}_{\text{intrinsic currents}} + \underbrace{I_{el}}_{\text{electric coupling}} + \underbrace{I_{AMPA} + I_{NMDA}}_{\text{synaptic currents}}
     \]
@@ -246,10 +251,15 @@ Cell membrane acts as a capacitor $\implies$
             \begin{figure}
                 \centering
                 \includegraphics[scale=0.25]{figures/gaba_neuron}
-                \caption{GABA neuron, di Volo et al. \cite{diVolo2019}}
+                \caption{GABA neuron, \cite{diVolo2019}}
             \end{figure} 
         \end{column}
     \end{columns}
+    \vfill
+    \hrule
+    \vspace{1pt}
+    \tiny
+    AMPA: $\alpha-$amino-3-hydroxy-5-methyl-4-isoxazolepropionic acid, NMDA: N-methyl-D-aspartate, GABA: $\gamma$-aminobutyric acid 
 \end{frame}
 
 
@@ -294,7 +304,7 @@ Cell membrane acts as a capacitor $\implies$
     \begin{figure}
         \centering
         \includegraphics[scale=0.19]{figures/glu_input_overview}
-        \caption{Image generated using ChatGPT (OpenAI)}
+        \caption{Image generated using Codex (OpenAI)}
     \end{figure}
 \end{frame}
 
@@ -325,7 +335,7 @@ Cell membrane acts as a capacitor $\implies$
 \section{Dopamine Release}
 \begin{frame}
     \frametitle{Dopamine Release}
-    According to Wightman \& Zimmerman (1990), dopamine concentration is given by 
+    According to Wightman \& Zimmerman (1990 \cite{wightman1990}), dopamine concentration is given by 
     \[
         \odv{[\DA]}{t} = [\DA]_{\max}\sum_{\text{spikes}~t_s}\fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
     \]
@@ -336,6 +346,7 @@ Cell membrane acts as a capacitor $\implies$
     \end{figure} 
 \end{frame}
 \begin{frame}
+    \frametitle{Circuit Dopamine Release}
     \begin{figure}
         \centering
         \includegraphics[scale=0.25]{../scripts/misc/morozova_like_figure_12}
@@ -347,8 +358,8 @@ Cell membrane acts as a capacitor $\implies$
 \begin{frame}
     \frametitle{Ethanol Effects}
     \begin{itemize}
-        \item EtOH opens HCN channels ($I_h$) (McDaid et al, 2008 \cite{mcdaid2008}) and GIRK channels ($I_{GIRK}$) (Kobayashi et al, 1999 \cite{Kobayashi1999}),
-        \item as well as AMPA and GABA (TODO: insert references)
+        \item EtOH opens HCN channels ($I_h$) (\cite{mcdaid2008}) and GIRK channels ($I_{GIRK}$) (\cite{Kobayashi1999}),
+        \item as well as AMPA and GABA (\cite{saal2003} and \cite{theile2008})
         \pause
         \item smooth dependence on EtOH modelled by changing conductances in a sigmoidal manner
     \end{itemize}
@@ -357,7 +368,7 @@ Cell membrane acts as a capacitor $\implies$
         \includesvg[scale=0.4]{../scripts/misc/etoh_sigmoid_no_xticks.svg}
     \end{figure}
     \begin{itemize}
-        \item calibration according to known range without EtOH, respectively their changes during EtOH influence from \textit{in vitro} experiments.
+        \item calibration according to \textit{in vitro} experiments of \cite{mereu1984}
     \end{itemize}
 \end{frame}
 
@@ -379,10 +390,21 @@ Cell membrane acts as a capacitor $\implies$
             \end{figure}
         \end{column}
     \end{columns}
+
+    \vfill
+    \hrule
+    \vspace{2pt}
+    \tiny
+    HCN: hyperpolarization-activated cyclic nucleotide-gated
 \end{frame}
 
 \begin{frame}
-    TODO: cite Mereu 1983/1984, stress on inverted U shape , show own (mismatching) figure
+    \frametitle{Ethanol Effects on Average Dopamine Concentration}
+    \cite{mereu1984}: 
+    \begin{itemize}
+        \item low EtOH concentrations increase DA neuron firing rate, maximum reached at $1.5 \textrm{g} / \textrm{kg}$
+        \item high EtOH concentrations decrease DA neuron firing rate
+    \end{itemize}
     \begin{figure}
         \centering
         \includesvg[scale=0.4]{../scripts/figure_6/figure_6_A.svg}
@@ -437,9 +459,9 @@ Cell membrane acts as a capacitor $\implies$
 \begin{frame}
     \frametitle{Possible Reasons for Discrepancy}
     \begin{itemize}
-        \item Implementation is not reproducing \enquote{bursts} (yet) TODO insert plot of figure 2 here and explain burst measure
+        \item Implementation is not reproducing \enquote{bursts}, i.e. two or more spikes within $80 \textrm{ms}$, (yet) and temporal alignment of spikes influences dopamine dynamics TODO insert plot of figure 2 here and explain burst measure / have a backup slide for this
         \item changes to the model, respectively used activation functions
-        \item parameters, e.g. $[\DA]_{\max}$, partially inferred from previous paper Morozova et al., might be different in di Volo et al. model
+        \item parameters, e.g. $[\DA]_{\max}$, partially inferred from previous paper \cite{Morozova2016}, might be different in di Volo et al. model and also differ from the ones in \cite{wightman1990}
     \end{itemize}
 \end{frame}
 
@@ -447,27 +469,45 @@ Cell membrane acts as a capacitor $\implies$
 \begin{frame}
     \frametitle{Implementation Details}    
     \begin{itemize}
+        \item Matlab / C++ implementation of parts of \cite{Morozova2016} available
         \item Implementation in Julia, using \textrm{DifferentialEquations.jl}
-        \item Matlab / C++ implementation of parts of Morozova et al. 2016 \cite{Morozova2016} available
-        \item Euler integration with $\Delta t = 0.02~\textrm{ms}$, as in Morozova et al. \cite{Morozova2016}
-        \item glu input sampled with $1 \textrm{ms}$ resolution, as in Morozova et al. \cite{Morozova2016}
+        \item Euler integration with $\Delta t = 0.02~\textrm{ms}$, as in \cite{Morozova2016}
+        \item glu input sampled with $1~\textrm{ms}$ resolution, as in \cite{Morozova2016}
         \item spike detection by upward threshold crossing of $-40~\textrm{mV}$ ($0 ~\textrm{mV}$ for GABA)
-        \item initial conditions similar as in Morozova et al. \cite{Morozova2016}, e.g. $V_{0, DA} = -60~\textrm{mV}$, $V_{0, GABA} = -40~\textrm{mV}$ and gating variables at their steady state values
-        \item missing parameters, e.g. $[\DA]_{\max}$, taken from Morozova et al. \cite{Morozova2016}
+        \item initial conditions similar as in \cite{Morozova2016}, e.g. $V_{0, DA} = -60~\textrm{mV}$, $V_{0, GABA} = -40~\textrm{mV}$ and gating variables at their steady state values
+        \item missing parameters, e.g. $[\DA]_{\max}$, taken from \cite{Morozova2016}
+        \item no DA coupling and no feedback from dopamine concentration on model assumed, although \cite{diVolo2019} state that these do not qualitatively affect results
     \end{itemize}
 \end{frame}
 
 
 \begin{frame}
     \frametitle{Outlook}
+    Approximate
+    \[
+        \odv{[\DA]}{t}  = [\DA]_{\max} \sum_{\text{spikes } t_s} \fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
+    \]
+    by 
+    \[
+        \odv{[\DA]}{t}  \approx [\DA]_{\max} f - \frac{[\DA] V_{\max}}{K_m + [\DA]}
+    \]
 \end{frame}
 
 \begin{frame}[standout]
     \frametitle{Acknowledgements}
-    Thank you!
+    \normalsize
+    \begin{itemize}
+        \item Prof. Dr. Wilhelm Huisinga, University of Potsdam
+        \item Dr. Niklas Hartung, University of Potsdam
+        \item Aleksandr Petrov, University of Potsdam
+        \item All members of the Mathematical Modelling and Systems Biology Group at the University of Potsdam
+    \end{itemize}
 \end{frame}
 
-\begin{frame}[allowframebreaks]
+\appendix
+\setbeamertemplate{footline}{}
+
+\begin{frame}[plain, noframenumbering, allowframebreaks]
     \frametitle{References} 
     \tiny
     \setlength{\bibitemsep}{0.25\baselineskip}
@@ -476,24 +516,8 @@ Cell membrane acts as a capacitor $\implies$
     \printbibliography[heading=none]
 \end{frame}
 
-\appendix
 % \section{Backup Slides}
-\begin{frame}
-    \frametitle{Intracircuit Coupling}
-    Each DA neuron receives synaptic GABA input from 10 randomly chosen GABA neurons via
-    \[
-        \odv{\GABA_i}{t} = \frac{g_{\textrm{spike}}(v_i)(1 - \GABA_i)}{\tau_{\textrm{gact}}} - \frac{(1 - g_{\textrm{spike}}(v_i))\GABA_i}{\tau_{\textrm{gdeact}}},
-    \]
-    where $g_{\textrm{spike}}(v_i) = \frac{1}{1 + \exp(-v_i / 2)}.$
-    Gives GABA gating on DA neuron
-    \[
-        \GABA(t) = \sum_{i=1}^{10} \GABA_i(t) / 10.
-    \]
-    Inhibitory GABA current on DA neuron is then given by
-    \[
-        I_{GABA} = g_{GABA} \GABA(t) (E_{GABA} - V).
-    \]
-\end{frame}
+
 
 \begin{frame}
 \frametitle{Channel Kinetics} 
@@ -531,6 +555,7 @@ then
     \]
 \end{frame}
 
+
 \begin{frame}
 \frametitle{Sodium Channels}
 \begin{itemize}
@@ -561,6 +586,23 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
 \end{frame}
 
 \begin{frame}
+    \frametitle{Intracircuit Coupling}
+    Each DA neuron receives synaptic GABA input from 10 randomly chosen GABA neurons via
+    \[
+        \odv{\GABA_i}{t} = \frac{g_{\textrm{spike}}(v_i)(1 - \GABA_i)}{\tau_{\textrm{gact}}} - \frac{(1 - g_{\textrm{spike}}(v_i))\GABA_i}{\tau_{\textrm{gdeact}}},
+    \]
+    where $g_{\textrm{spike}}(v_i) = \frac{1}{1 + \exp(-v_i / 2)}.$
+    Gives GABA gating on DA neuron
+    \[
+        \GABA(t) = \sum_{i=1}^{10} \GABA_i(t) / 10.
+    \]
+    Inhibitory GABA current on DA neuron is then given by
+    \[
+        I_{GABA} = g_{GABA} \GABA(t) (E_{GABA} - V).
+    \]
+\end{frame}
+
+\begin{frame}
     \frametitle{Excitatory Glutamatergic Input}
     TODO: insert plots here for better illustration 
     \begin{itemize}
@@ -571,6 +613,14 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
         \[
             \odv{s}{t} = \frac{j(t)(1- s)}{\tau_{\textrm{act}}} - \frac{(1 - j(t))s}{\tau_{\textrm{deact}}}
         \]
+    \end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Burst Measurements}
+    \begin{itemize}
+        \item spikes within bursts SWB, bursts defined as two or more spikes within $80 \textrm{ms}$ and burst end after inter-spike interval exceeds $160 \textrm{ms}$
+        \item coefficient of variation of inter-spike intervals $CV_{\text{isi}} = \frac{\sigma_{\text{isi}}}{\mu_{\text{isi}}}$, e.g. $CV_{\text{isi}} = 1$ for Poisson like firing, $0$ for perfectly regular firing
     \end{itemize}
 \end{frame}
 
