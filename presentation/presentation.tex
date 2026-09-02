@@ -1,6 +1,7 @@
 \documentclass[10pt, aspectratio=169]{beamer}
 
 \usetheme{moloch}
+\molochset{sectionpage=none}
 \setbeamertemplate{footline}[frame number]{}
 
 \usepackage[T1]{fontenc}
@@ -54,10 +55,10 @@
     \begin{itemize}
         \item ventral tegmental area (VTA): brain region, in particular contains dopaminergic neurons, associated with reward-related cognition processes
         \item dopamine (DA): neurotransmitter, plays major role in behavior and reward system 
-        \item Ethanol (EtOH): widely used recreational drug, effects dopamine neurons
+        \item ethanol (EtOH): widely used recreational drug, effects dopamine neurons
     \end{itemize}
     \pause
-    Hypothesis of di Volo et al.: \enquote{alcohol directly inﬂuences the computational properties of the VTA, which leads to dysregulation of DA levels in projection areas}
+    Hypothesis: \textquote[{\cite{diVolo2019}}]{alcohol directly inﬂuences the computational properties of the VTA, which leads to dysregulation of DA levels in projection areas}
 \end{frame}
 
 \begin{frame}
@@ -75,7 +76,7 @@
 
 
 \begin{frame}
-\frametitle{Hodgkin-Huxley model}
+\frametitle{Hodgkin-Huxley Model}
 \begin{figure}
 \centering    
 \includegraphics[scale=0.5]{figures/hodgkin-huxley}
@@ -153,7 +154,7 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 
-
+\subsection{DA Neurons}
 \begin{frame}
     \frametitle{di Volo DA Neurons}
     \begin{align*}
@@ -232,6 +233,7 @@ Cell membrane acts as a capacitor $\implies$
     \end{figure}
 \end{frame}
 
+\subsection{GABA Neurons}
 \begin{frame}
     \frametitle{di Volo GABA Neurons}
     Follows \cite{Wang1996} model
@@ -290,6 +292,7 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \againframe{modeloverview}
+\subsection{Glu Input}
 \begin{frame}
     \frametitle{Glutamatergic Input}
     \begin{itemize}
@@ -318,6 +321,7 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \againframe{modeloverview}
+\subsection{Complete Circuit Model}
 \begin{frame}
     \frametitle{Circuit Mechanisms}
     % \begin{tikzpicture}[remember picture, overlay]
@@ -335,7 +339,7 @@ Cell membrane acts as a capacitor $\implies$
 \section{Dopamine Release}
 \begin{frame}
     \frametitle{Dopamine Release}
-    According to Wightman \& Zimmerman (1990 \cite{wightman1990}), dopamine concentration is given by 
+    According to \cite{wightman1990}, dopamine concentration is given by 
     \[
         \odv{[\DA]}{t} = [\DA]_{\max}\sum_{\text{spikes}~t_s}\fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
     \]
@@ -349,7 +353,7 @@ Cell membrane acts as a capacitor $\implies$
     \frametitle{Circuit Dopamine Release}
     \begin{figure}
         \centering
-        \includegraphics[scale=0.25]{../scripts/misc/morozova_like_figure_12}
+        \includegraphics[scale=0.225]{../scripts/misc/morozova_like_figure_12}
     \end{figure}
 \end{frame}
 
@@ -402,13 +406,25 @@ Cell membrane acts as a capacitor $\implies$
     \frametitle{Ethanol Effects on Average Dopamine Concentration}
     \cite{mereu1984}: 
     \begin{itemize}
-        \item low EtOH concentrations increase DA neuron firing rate, maximum reached at $1.5 \textrm{g} / \textrm{kg}$
+        \item low EtOH concentrations increase DA neuron firing rate, maximum reached at $1.5~\textrm{g} / \textrm{kg}$
         \item high EtOH concentrations decrease DA neuron firing rate
     \end{itemize}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.4]{../scripts/figure_6/figure_6_A.svg}
-    \end{figure}
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includesvg[scale=0.4]{../scripts/figure_6/figure_6_A.svg}
+            \end{figure}
+        \end{column}
+        \pause
+        \begin{column}{0.5\textwidth}
+            \begin{figure}
+                \centering
+                \includegraphics[scale=0.45]{figures/di_Volo_fig_6A.png}
+                \caption{Plot by \cite{diVolo2019}}
+            \end{figure}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}
@@ -459,9 +475,10 @@ Cell membrane acts as a capacitor $\implies$
 \begin{frame}
     \frametitle{Possible Reasons for Discrepancy}
     \begin{itemize}
-        \item Implementation is not reproducing \enquote{bursts}, i.e. two or more spikes within $80 \textrm{ms}$, (yet) and temporal alignment of spikes influences dopamine dynamics TODO insert plot of figure 2 here and explain burst measure / have a backup slide for this
+        \item Implementation is not reproducing \enquote{bursts}, i.e. transient clusters of spikes, (yet) and temporal alignment of spikes influences dopamine dynamics TODO insert plot of figure 2 here and explain burst measure / have a backup slide for this
         \item changes to the model, respectively used activation functions
-        \item parameters, e.g. $[\DA]_{\max}$, partially inferred from previous paper \cite{Morozova2016}, might be different in di Volo et al. model and also differ from the ones in \cite{wightman1990}
+        \item parameters, e.g. $[\DA]_{\max}$, partially inferred from previous paper \cite{Morozova2016}, might be different in \cite{diVolo2019} model and also differ from the ones in \cite{wightman1990}
+        \item no DA coupling and no feedback from dopamine concentration on model assumed, however \cite{diVolo2019} state that these do not qualitatively affect results
     \end{itemize}
 \end{frame}
 
@@ -471,12 +488,12 @@ Cell membrane acts as a capacitor $\implies$
     \begin{itemize}
         \item Matlab / C++ implementation of parts of \cite{Morozova2016} available
         \item Implementation in Julia, using \textrm{DifferentialEquations.jl}
+        \item dynamical system is 703 dimensional
         \item Euler integration with $\Delta t = 0.02~\textrm{ms}$, as in \cite{Morozova2016}
         \item glu input sampled with $1~\textrm{ms}$ resolution, as in \cite{Morozova2016}
         \item spike detection by upward threshold crossing of $-40~\textrm{mV}$ ($0 ~\textrm{mV}$ for GABA)
         \item initial conditions similar as in \cite{Morozova2016}, e.g. $V_{0, DA} = -60~\textrm{mV}$, $V_{0, GABA} = -40~\textrm{mV}$ and gating variables at their steady state values
         \item missing parameters, e.g. $[\DA]_{\max}$, taken from \cite{Morozova2016}
-        \item no DA coupling and no feedback from dopamine concentration on model assumed, although \cite{diVolo2019} state that these do not qualitatively affect results
     \end{itemize}
 \end{frame}
 
@@ -619,7 +636,7 @@ where $m$ and $h$ are voltage and time-dependent probabilities of each gating pa
 \begin{frame}
     \frametitle{Burst Measurements}
     \begin{itemize}
-        \item spikes within bursts SWB, bursts defined as two or more spikes within $80 \textrm{ms}$ and burst end after inter-spike interval exceeds $160 \textrm{ms}$
+        \item spikes within bursts SWB, burst onset defined as two or more spikes within $80 \textrm{ms}$ and burst termination after inter-spike interval exceeds $160 \textrm{ms}$
         \item coefficient of variation of inter-spike intervals $CV_{\text{isi}} = \frac{\sigma_{\text{isi}}}{\mu_{\text{isi}}}$, e.g. $CV_{\text{isi}} = 1$ for Poisson like firing, $0$ for perfectly regular firing
     \end{itemize}
 \end{frame}
