@@ -31,6 +31,7 @@
 \usepackage{tikz}
 \usepackage{appendixnumberbeamer}
 \usepackage{xcolor}
+\usepackage{subcaption}
 \usepackage{svg}
 \usepackage{hyperref}
 
@@ -53,10 +54,26 @@
 \begin{frame}
     \frametitle{Introduction}
     \begin{itemize}
-        \item ventral tegmental area (VTA): brain region, in particular contains dopaminergic neurons, associated with reward-related cognition processes
-        \item dopamine (DA): neurotransmitter, plays major role in behavior and reward system 
-        \item ethanol (EtOH): widely used recreational drug, effects dopamine neurons
+        \item \textbf{ventral tegmental area} (VTA): brain region, in particular contains dopaminergic neurons, associated with reward-related cognition processes
+        \item \textbf{dopamine} (DA): neurotransmitter, plays major role in behavior and reward system 
+        \item \textbf{ethanol} (EtOH): widely used recreational drug, effects dopamine neurons
     \end{itemize}
+    \begin{figure}
+        \centering
+        \begin{subfigure}{0.3\textwidth}
+            \centering
+            \includesvg[scale=0.2]{figures/Dopamine_structure.svg}
+        \end{subfigure}
+        \begin{subfigure}{0.3\textwidth}
+            \centering
+            \includegraphics[scale=0.25]{figures/500px-3D_Medical_Animation_Mid-Brain_Different_Parts}
+        \end{subfigure}
+        \begin{subfigure}{0.3\textwidth}
+            \centering
+            \includesvg[scale=0.4]{figures/Ethanol-2D-flat.svg}
+        \end{subfigure}
+        \caption{DA, VTA and EtOH}
+    \end{figure}
     \pause
     Hypothesis: \textquote[{\cite{diVolo2019}}]{alcohol directly inﬂuences the computational properties of the VTA, which leads to dysregulation of DA levels in projection areas}
 \end{frame}
@@ -95,6 +112,7 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \begin{frame}
+    \frametitle{Ohm's Law}
     \[
         C \odv{V}{t} = \underbrace{I_L}_{\text{leak current}} + \underbrace{I_K + I_{Na}}_{\text{ionic currents}} + \underbrace{I_{add}}_{\text{additional, e.g. synaptic, currents}}
     \]
@@ -186,17 +204,28 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \begin{frame}
+    \frametitle{Intrinsic DA Neuron}
     \begin{figure}
         \centering
-        \includesvg[scale=0.55]{../scripts/DA/da_neuron_intrinsic_voltage_ca.svg}
+        \includesvg[scale=0.5]{../scripts/DA/da_neuron_intrinsic_voltage_ca.svg}
     \end{figure} 
 \end{frame}
 
 \begin{frame}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.65]{../scripts/DA/da_neuron_intrinsic_leak_conductance_voltage.svg}
-    \end{figure}
+    \frametitle{Intrinsic DA Neurons}
+    \begin{columns}
+        \begin{column}{0.2\textwidth}
+            \begin{itemize}
+                \item confirms intrinsic DA activity 
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.8\textwidth}
+            \begin{figure}
+                \centering
+                \includesvg[scale=0.6]{../scripts/DA/da_neuron_intrinsic_leak_conductance_voltage.svg}
+            \end{figure}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}
@@ -218,10 +247,25 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \begin{frame}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.475]{../scripts/DA/DA_tonic_NMDA_GABA_2.svg}
-    \end{figure}
+    \frametitle{DA Response to Synaptic Input}
+    \begin{columns}
+        \begin{column}{0.25\textwidth}
+            \begin{itemize}
+                \item $I_{AMPA}$ and $I_{NMDA}$ are excitatory inputs
+                \item $I_{GABA}$ models inhibitory input
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.75\textwidth}
+            \begin{figure}
+                \centering
+                \includesvg[scale=0.425]{../scripts/DA/DA_tonic_NMDA_GABA_2.svg}
+            \end{figure}
+        \end{column}
+    \end{columns}
+    % \begin{figure}
+    %     \centering
+    %     \includesvg[scale=0.475]{../scripts/DA/DA_tonic_NMDA_GABA_2.svg}
+    % \end{figure}
 \end{frame}
 
 \begin{frame}[label=modeloverview]
@@ -266,16 +310,27 @@ Cell membrane acts as a capacitor $\implies$
 
 
 \begin{frame}
+    \frametitle{GABA Neuron}
     \begin{figure}
         \centering
         \includesvg[scale=0.7]{../scripts/GABA/gaba_neuron_single.svg}
     \end{figure}
 \end{frame}
 \begin{frame}
-    \begin{figure}
-        \centering
-        \includesvg[scale=0.7]{../scripts/GABA/gaba_neuron_leak_conductance_frequency.svg}
-    \end{figure}
+    \frametitle{GABA Neurons}
+    \begin{columns}
+        \begin{column}{0.25\textwidth}
+            \begin{itemize}
+                \item confirms intrinsic GABA activity
+            \end{itemize} 
+        \end{column} 
+        \begin{column}{0.75\textwidth}
+            \begin{figure}
+                \centering
+                \includesvg[scale=0.65]{../scripts/GABA/gaba_neuron_leak_conductance_frequency.svg}
+            \end{figure}
+        \end{column}
+    \end{columns}
 \end{frame}
 
 \begin{frame}
@@ -297,7 +352,7 @@ Cell membrane acts as a capacitor $\implies$
     \frametitle{Glutamatergic Input}
     \begin{itemize}
         \item 50 glutamatergic neurons emitting \enquote{spike trains}, modelled as Poisson processes with \textcolor{blue}{rate $\nu$}
-        \item enforced synchrony by alternating between synchronous and asynchronous epochs, with Poisson like mean duration of $4 s$
+        \item enforced synchrony by alternating between synchronous and asynchronous epochs, with Exponential like mean duration of $4 s$
         \item during synchronous epochs, a \textcolor{blue}{fraction $N_s$} of glutamatergic neurons emits spikes synchronously within $5 ms$ 
     \end{itemize}
 \end{frame}
@@ -364,23 +419,29 @@ Cell membrane acts as a capacitor $\implies$
     \begin{itemize}
         \item EtOH opens HCN channels ($I_h$) (\cite{mcdaid2008}) and GIRK channels ($I_{GIRK}$) (\cite{Kobayashi1999}),
         \item as well as AMPA and GABA (\cite{saal2003} and \cite{theile2008})
-        \pause
-        \item smooth dependence on EtOH modelled by changing conductances in a sigmoidal manner
+        \uncover<2->{\item smooth dependence on EtOH modelled by changing conductances in a sigmoidal manner}
     \end{itemize}
+    \uncover<2->{
     \begin{figure}
         \centering
-        \includesvg[scale=0.4]{../scripts/misc/etoh_sigmoid_no_xticks.svg}
+        \includesvg[scale=0.3]{../scripts/misc/etoh_sigmoid_no_xticks.svg}
     \end{figure}
     \begin{itemize}
         \item calibration according to \textit{in vitro} experiments of \cite{mereu1984}
     \end{itemize}
+    }
+    \vfill
+    \hrule
+    \vspace{2pt}
+    \tiny
+    AMPA: $\alpha-$amino-3-hydroxy-5-methyl-4-isoxazolepropionic acid, GABA: $\gamma$-aminobutyric acid, GIRK: G-protein-coupled inwardly rectifying potassium, HCN: hyperpolarization-activated cyclic nucleotide-gated.
 \end{frame}
 
 \begin{frame}
     \frametitle{Ethanol Effects on HCN Current}
     \begin{columns}
         \begin{column}{0.25\textwidth}
-            McDaid et al. \cite{mcdaid2008} (experiments with mice): 
+            \cite{mcdaid2008} (experiments with mice): 
             \begin{itemize}
                 \item EtOH increases DA neuron firing rate when $I_h$ is present
                 \item EtOH decreases DA neuron firing rate when $I_h$ is blocked 
@@ -406,8 +467,8 @@ Cell membrane acts as a capacitor $\implies$
     \frametitle{Ethanol Effects on Average Dopamine Concentration}
     \cite{mereu1984}: 
     \begin{itemize}
-        \item low EtOH concentrations increase DA neuron firing rate, maximum reached at $1.5~\textrm{g} / \textrm{kg}$
-        \item high EtOH concentrations decrease DA neuron firing rate
+        \item sufficiently low ($0 - 2~\textrm{g} / \textrm{kg}$) EtOH concentrations increase DA neuron firing rate, maximum reached at $1.5~\textrm{g} / \textrm{kg}$
+        \item high ($2 - 3~\textrm{g} / \textrm{kg}$) EtOH concentrations decrease DA neuron firing rate
     \end{itemize}
     \begin{columns}
         \begin{column}{0.5\textwidth}
@@ -442,9 +503,9 @@ Cell membrane acts as a capacitor $\implies$
             $c_a = 0.4~\textrm{g/kg}, \quad c_s = 0.1~\textrm{g/kg}$
         \end{column}
         \begin{column}{0.5\textwidth}
-            \textquote[{\autocite[2289--2290]{diVolo2019}}]{at sufﬁciently low EtOH concentrations (0–2 g/kg), the increase in the AMPA and HCN channel conductances by EtOH produces an increase in DA
-            neuron average ﬁring rate. At these concentrations, the GABA
-            receptor conductance is not strongly affected by EtOH. On the contrary, at high EtOH concentrations (2–3 g/kg), the GABAR conductance on the DA neuron becomes sufﬁciently high to decrease the
+            \textquote[{\autocite[2289--2290]{diVolo2019}}]{at sufﬁciently \textbf{low EtOH concentrations (0–2 g/kg)}, the increase in the AMPA and HCN channel conductances by EtOH produces an increase in DA
+            neuron average ﬁring rate. At \textbf{these concentrations, the GABA
+            receptor conductance is not strongly affected by EtOH}. On the contrary, at high EtOH concentrations (2–3 g/kg), the GABAR conductance on the DA neuron becomes sufﬁciently high to decrease the
             DA neuron ﬁring rate and eventually (e.g. 3 g/kg) drives it below
             the values observed at baseline} 
         \end{column} 
@@ -473,9 +534,9 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 \begin{frame}
-    \frametitle{Possible Reasons for Discrepancy}
+    \frametitle{Possible Reasons for Discrepancy and Next Steps}
     \begin{itemize}
-        \item Implementation is not reproducing \enquote{bursts}, i.e. transient clusters of spikes, (yet) and temporal alignment of spikes influences dopamine dynamics TODO insert plot of figure 2 here and explain burst measure / have a backup slide for this
+        \item Implementation is not reproducing \enquote{bursts}, i.e. transient clusters of spikes, (yet) and temporal alignment of spikes influences dopamine dynamics
         \item changes to the model, respectively used activation functions
         \item parameters, e.g. $[\DA]_{\max}$, partially inferred from previous paper \cite{Morozova2016}, might be different in \cite{diVolo2019} model and also differ from the ones in \cite{wightman1990}
         \item no DA coupling and no feedback from dopamine concentration on model assumed, however \cite{diVolo2019} state that these do not qualitatively affect results
@@ -498,17 +559,7 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 
-\begin{frame}
-    \frametitle{Outlook}
-    Approximate
-    \[
-        \odv{[\DA]}{t}  = [\DA]_{\max} \sum_{\text{spikes } t_s} \fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
-    \]
-    by 
-    \[
-        \odv{[\DA]}{t}  \approx [\DA]_{\max} f - \frac{[\DA] V_{\max}}{K_m + [\DA]}
-    \]
-\end{frame}
+
 
 \begin{frame}[standout]
     \frametitle{Acknowledgements}
@@ -534,7 +585,17 @@ Cell membrane acts as a capacitor $\implies$
 \end{frame}
 
 % \section{Backup Slides}
-
+\begin{frame}
+    \frametitle{Outlook}
+    Approximate
+    \[
+        \odv{[\DA]}{t}  = [\DA]_{\max} \sum_{\text{spikes } t_s} \fdif{(t - t_s)} - \frac{[\DA] V_{\max}}{K_m + [\DA]}
+    \]
+    by 
+    \[
+        \odv{[\DA]}{t}  \approx [\DA]_{\max} f - \frac{[\DA] V_{\max}}{K_m + [\DA]}
+    \]
+\end{frame}
 
 \begin{frame}
 \frametitle{Channel Kinetics} 
