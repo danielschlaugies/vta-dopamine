@@ -49,6 +49,46 @@ end
     end
 end
 
+@testset "DA response to tonic conductance applications" begin
+
+    u0 = [-60.0, 40.0, Equations.DA.h_inf(-60.0), Equations.DA.q_inf(-60.0)]
+    Tmax = 10_000.0
+    tspan = (0, Tmax)
+
+    prob = DE.ODEProblem(DAIntrinsic.da_intrinsic!, u0, tspan, 0.18)
+    sol = DE.solve(prob)
+
+    freq_intrincic = Utils.average_spike_frequency(sol.t / 1000.0, sol[1, :], -40.0)
+    
+    function gaba_application!(du, u, p, t)
+        DAIntrinsic.da_intrinsic!(du, u, p, t)
+        v = du[1]
+        
+        du[1] += 5 * (Parameters.E_GABA - v)
+    end
+
+    prob_gaba = DE.ODEProblem(gaba_application!, u0, tspan, 0.18)
+    sol_gaba = DE.solve(prob_gaba) 
+
+    freq_gaba = Utils.average_spike_frequency(sol_gaba.t / 1000.0, sol_gaba[1, :], -40.0)
+
+    @test freq_gaba < freq_intrincic
+
+
+    function nmda_application!(du, u, p, t)
+        DAIntrinsic.da_intrinsic!(du, u, p, t)
+        v = u[1]
+        
+        du[1] += 20 * Equations.Synapses.nmda_gating(v) * (Parameters.E_NMDA - v)
+    end
+
+    prob_nmda = DE.ODEProblem(nmda_application!, u0, tspan, 0.18)
+    sol_nmda = DE.solve(prob_nmda)
+    freq_nmda = Utils.average_spike_frequency(sol_nmda.t / 1000.0, sol_nmda[1, :], -40.0)
+    @test freq_nmda > freq_intrincic
+
+end
+
 @testset "GABA range as function of leak conductance" begin
     # for leak conductances between 0.025 and 0.03 mS/cm^2, the frequency is slightly below 12 Hz
     for g_lg in 0.03:0.0025:0.075
