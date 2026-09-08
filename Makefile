@@ -24,8 +24,23 @@ MOROZOVA_LIKE_PLOTS := \
 	scripts/misc/morozova_like_figure_2.png \
 	scripts/misc/morozova_like_figure_12.png \
 
+FIGURE_1_B := scripts/figure_1/figure_1_B.png
 
-all: da_figures gaba_figures morozova_like_figures
+FIGURE_3_B := scripts/figure_3/figure_3_B.png
+
+ETOH_PLOTS := \
+	scripts/misc/etoh_sigmoid_no_xticks.svg \
+	scripts/misc/etoh_sigmoid_di_Volo.svg \
+	scripts/misc/etoh_sigmoid_changed_sigmoid.svg
+
+FIGURE_6 := scripts/figure_6/figure_6_A.svg \
+	scripts/figure_6/figure_6_A_sigmoid_shifted.png \
+	scripts/figure_6/figure_6_A_data.csv \
+	scripts/figure_6/figure_6_A_comparison.svg
+
+REPORT := report/report.pdf
+
+all: da_figures gaba_figures morozova_like_figures figure_1_B figure_3_B etoh_figures figure_6 report
 
 
 
@@ -54,11 +69,47 @@ scripts/misc/morozova_like_figure_2.png &: scripts/misc/morozova_figure_2.jl $(M
 scripts/misc/morozova_like_figure_12.png &: scripts/misc/morozova_figure_12.jl $(MODEL_SOURCES) Project.toml Manifest.toml
 	julia --project=. -e 'include("scripts/misc/morozova_figure_12.jl"); run(14.0, 0.14)'
 
+figure_1_B: $(FIGURE_1_B)
+$(FIGURE_1_B) &: scripts/figure_1/figure_1_B.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. scripts/figure_1/figure_1_B.jl
+
+figure_3_B: $(FIGURE_3_B)
+$(FIGURE_3_B) &: scripts/figure_3/figure_3_B.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. scripts/figure_3/figure_3_B.jl
+
+etoh_figures: $(ETOH_PLOTS)
+$(ETOH_PLOTS) &: scripts/misc/etoh_sigmoid.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. scripts/misc/etoh_sigmoid.jl
+
+figure_6: $(FIGURE_6)
+
+scripts/figure_6/figure_6_A_comparison.svg &: scripts/figure_6/figure_6_A.jl scripts/figure_6/figure_6_A_data.csv $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. scripts/figure_6/compare.jl
+
+scripts/figure_6/figure_6_A_data.csv &: scripts/figure_6/figure_6_A.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. --threads auto -e 'include("scripts/figure_6/figure_6_A.jl"); plot_with_shifted_sigmoid()'
+
+scripts/figure_6/figure_6_A_sigmoid_shifted.png &: scripts/figure_6/figure_6_A.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. --threads auto -e 'include("scripts/figure_6/figure_6_A.jl"); plot_with_shifted_sigmoid()'
+
+scripts/figure_6/figure_6_A.svg &: scripts/figure_6/figure_6_A.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. --threads auto -e 'include("scripts/figure_6/figure_6_A.jl"); plot()'
+
+report: $(REPORT)
+$(REPORT) &: report/report.typ $(DA_PLOTS) $(GABA_PLOTS) $(MOROZOVA_LIKE_PLOTS) $(FIGURE_6)
+	typst compile report/report.typ
+
 clean:
 	rm -f $(DA_PLOTS)
 	rm -f $(GABA_PLOTS)
+	rm -f $(MOROZOVA_LIKE_PLOTS)
+	rm -f $(REPORT)
+	rm -f $(FIGURE_1_B)
+	rm -f $(FIGURE_3_B)
+	rm -f $(ETOH_PLOTS)
+	rm -f $(FIGURE_6)
 
 test:
 	julia --project=. test/runtests.jl
 
-.PHONY: all clean da_figures gaba_figures test
+.PHONY: all clean test report 
