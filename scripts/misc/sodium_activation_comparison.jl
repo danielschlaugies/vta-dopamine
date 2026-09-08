@@ -1,3 +1,5 @@
+using LaTeXStrings
+
 function plot_row(
     title::String,
     alpha_m::Function,

@@ -94,3 +94,5 @@ plt = Plots.plot(
     # plot_titlefontsize=18,
     top_margin=4Plots.mm,
 )
+
+Plots.savefig(plt, joinpath(@__DIR__, "da_sodium_activation_comparison.png"))

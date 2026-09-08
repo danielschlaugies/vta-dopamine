@@ -42,6 +42,7 @@ end
 morozova_beta_m(v) = 4.0 * exp(-(v + 55.0) / 18.0)
 morozova_alpha_h(v) = 5.0 * 0.07 * exp(-(v + 53.0) / 20.0)
 morozova_beta_h(v) = 5.0 * 1.0 / (1.0 + exp(-(v + 23.0) / 10.0))
-morozova = plot_row("Morozova 2016", morozova_alpha_m, morozova_beta_m, morozova_alpha_h, morozova_beta_h)
+morozova = plot_row("Morozova 2016", morozova_alpha_m, morozova_beta_m, morozova_alpha_h, morozova_beta_h, show_xlabel=true)
 
-plt = Plots.plot(di_volo, wang, morozova; layout=(3, 1), size=(1500, 900), xlabel="Voltage (mV)", plot_title = "Sodium activation comparison", plot_titlelocation = :right)
+plt = Plots.plot(di_volo, wang, morozova; layout=(3, 1), size=(1500, 900), link =:x)
+Plots.savefig(plt, joinpath(@__DIR__, "gaba_sodium_activation_comparison.png"))

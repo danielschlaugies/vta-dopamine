@@ -38,9 +38,13 @@ FIGURE_6 := scripts/figure_6/figure_6_A.svg \
 	scripts/figure_6/figure_6_A_data.csv \
 	scripts/figure_6/figure_6_A_comparison.svg
 
+SODIUM_ACTIVATION_PLOTS := \
+	scripts/misc/da_sodium_activation_comparison.png \
+	scripts/misc/gaba_sodium_activation_comparison.png
+
 REPORT := report/report.pdf
 
-all: da_figures gaba_figures morozova_like_figures figure_1_B figure_3_B etoh_figures figure_6 report
+all: da_figures gaba_figures morozova_like_figures figure_1_B figure_3_B etoh_figures figure_6 sodium_activation_figures report
 
 
 
@@ -95,6 +99,13 @@ scripts/figure_6/figure_6_A_sigmoid_shifted.png &: scripts/figure_6/figure_6_A.j
 scripts/figure_6/figure_6_A.svg &: scripts/figure_6/figure_6_A.jl $(MODEL_SOURCES) Project.toml Manifest.toml
 	julia --project=. --threads auto -e 'include("scripts/figure_6/figure_6_A.jl"); plot()'
 
+sodium_activation_figures: $(SODIUM_ACTIVATION_PLOTS)
+scripts/misc/da_sodium_activation_comparison.png &: scripts/misc/da_sodium_activation_plots.jl scripts/misc/sodium_activation_comparison.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. scripts/misc/da_sodium_activation_plots.jl
+
+scripts/misc/gaba_sodium_activation_comparison.png &: scripts/misc/gaba_sodium_activation_plots.jl scripts/misc/sodium_activation_comparison.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. scripts/misc/gaba_sodium_activation_plots.jl
+
 report: $(REPORT)
 $(REPORT) &: report/report.typ $(DA_PLOTS) $(GABA_PLOTS) $(MOROZOVA_LIKE_PLOTS) $(FIGURE_6)
 	typst compile report/report.typ
@@ -108,8 +119,9 @@ clean:
 	rm -f $(FIGURE_3_B)
 	rm -f $(ETOH_PLOTS)
 	rm -f $(FIGURE_6)
+	rm -f $(SODIUM_ACTIVATION_PLOTS)
 
 test:
 	julia --project=. test/runtests.jl
 
-.PHONY: all clean test report 
+.PHONY: all clean test report sodium_activation_figures figure_6 etoh_figures figure_3_B figure_1_B morozova_like_figures gaba_figures da_figures
