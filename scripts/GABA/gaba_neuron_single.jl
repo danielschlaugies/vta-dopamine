@@ -1,30 +1,10 @@
 import OrdinaryDiffEq as DE
 import Plots
+using LaTeXStrings
 
 using VTADopamine
 
-
 ENV["QT_QPA_PLATFORM"] = "xcb"
-
-function gaba!(du, u, p, t)
-
-    v, n, h, GABA = u
-
-    m = Equations.GABA.m_inf(v)
-
-    g_lg = p
-
-    #dv/dt
-    du[1] = Parameters.g_bar_Nag * m^3 * h * (Parameters.E_Na - v) +    # I_Na
-        Parameters.g_bar_Kg * n^4 * (Parameters.E_K - v) +              # I_K
-        g_lg * (Parameters.E_lg - v)                                    # I_leak
-
-    #dn/dt and dh/dt
-    du[2], du[3] = Equations.GABA.gating_derivatives(v, n, h)
-
-    #dGABA/dt
-    du[4] = Parameters.GABA_gating_differential(v, GABA)
-end
 
 function run_gaba(Tmax, g_lg)
 
@@ -34,7 +14,7 @@ function run_gaba(Tmax, g_lg)
     u0 = [v_init, Equations.GABA.n_inf(v_init), Equations.GABA.h_inf(v_init), 0]
     tspan = (0, Tmax)
 
-    prob = DE.ODEProblem(gaba!, u0, tspan, g_lg)
+    prob = DE.ODEProblem(GABAIntrinsic.gaba_intrinsic!, u0, tspan, g_lg)
     sol = DE.solve(prob)
 
     frequency = Utils.average_spike_frequency(sol.t / 1000.0, sol[1, :], 0.0)
@@ -55,15 +35,17 @@ function plot_leakage_rate()
         leak_conductances,
         gaba_rates,
         legend=false,
-        xlabel = "leak conductance (mS/cm^2)",
-        ylabel = "frequency (Hz)"
+        xlabel = latexstring("leak conductance ", L"(\mathrm{mS}\,\mathrm{cm}^{-2})"),
+        ylabel = latexstring("firing rate ",  L"f ~(\mathrm{Hz})"),
+        title = "Intrinsic GABA pacemaking, average over 10 s"
     )
     Plots.savefig(plt, joinpath(@__DIR__, "gaba_neuron_leak_conductance_frequency.svg"))
 end
 
 function plot_single_gaba()
-    sol, freq = run_gaba(1_000.0, 0.05)
-    plt = Plots.plot(sol, idxs = [1], label ="V [mV]", xlabel ="Time [ms]", title ="single GABA neuron without external currents")
+    g_lg = 0.05
+    sol, freq = run_gaba(1_000.0, g_lg)
+    plt = Plots.plot(sol, idxs = [1], ylabel ="membrane potential (mV)", xlabel ="Time (ms)", title = latexstring("isolated GABA neuron without synaptic input\n ", L"g_{lg} = %$g_lg\, \mathrm{mS}\,\mathrm{cm}^{-2}"), label = false)
     Plots.savefig(plt, joinpath(@__DIR__, "gaba_neuron_single.svg"))
 end
 
