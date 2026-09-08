@@ -108,7 +108,7 @@ scripts/misc/gaba_sodium_activation_comparison.png &: scripts/misc/gaba_sodium_a
 
 report: $(REPORT)
 $(REPORT) &: report/report.typ $(DA_PLOTS) $(GABA_PLOTS) $(MOROZOVA_LIKE_PLOTS) $(FIGURE_6)
-	typst compile report/report.typ
+	typst compile report/report.typ --root .
 
 clean:
 	rm -f $(DA_PLOTS)
