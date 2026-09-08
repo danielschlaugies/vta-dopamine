@@ -6,8 +6,6 @@ using LaTeXStrings
 
 using VTADopamine
 
-const EtOH = 0.0
-
 const NMDA_COLOR = "#0072B2"
 const GABA_COLOR = "#D55E00"
 const PLOT_STYLE = (
@@ -19,35 +17,6 @@ const PLOT_STYLE = (
     tickfontsize = 9,
     titlefontsize = 12,
 )
-
-function da_common!(du, u, p, t)
-        v, Ca, h, q = u
-
-        m = Equations.DA.m_inf(v)
-
-        g_Ca = Parameters.g_bar_Ca * Equations.DA.ca_gating(v)
-        g_KCa = Parameters.g_bar_KCa * Equations.DA.k_ca_gating(Ca)
-        g_K = Parameters.g_bar_K * Equations.DA.k_gating(v)
-        g_sNa = Parameters.g_bar_sNa * Equations.DA.sNa_gating(v)
-        g_Na = Parameters.g_bar_Na * m^3 * h
-        g_l = 0.18
-
-        #dv/dt
-        du[1] = g_Ca * (Parameters.E_Ca - v) +                      # I_Ca
-            g_KCa * (Parameters.E_K - v) +                          # I_KCa
-            g_K * (Parameters.E_K - v) +                            # I_K
-            g_sNa * (Parameters.E_Na - v) +                         # I_sNa
-            g_Na * (Parameters.E_Na - v) +                          # I_Na
-            g_l * (Parameters.E_l - v) +                            # I_l
-            Parameters.g_h(EtOH) * q * (Parameters.E_h - v) +       # I_h
-            Parameters.g_GIRK(EtOH) * (Parameters.E_K - v)   # I_GIRK
-
-        #dCa/dt
-        du[2] = Equations.DA.Ca_differential(Ca, v, g_Ca, g_l, Parameters.E_Ca)
-
-        du[3], du[4] = Equations.DA.gating_derivatives(v, h, q)
-        
-end
 
 """Return a step trace for a conductance active during `intervals` (all times in ms)."""
 function conductance_protocol(intervals, conductance, tmax)
@@ -168,7 +137,7 @@ function morozova_2016_figure_A1()
 
     function da!(du, u, p, t)
 
-        da_common!(du, u, p, t)
+        DAIntrinsic.da_intrinsic!(du, u, p, t)
 
         v = u[1]
 
@@ -190,7 +159,7 @@ function morozova_2016_figure_A1()
     Tmax = 8000.0
     tspan = (0, Tmax)
 
-    prob = DE.ODEProblem(da!, u0, tspan, ())
+    prob = DE.ODEProblem(da!, u0, tspan, 0.18)
     sol = DE.solve(prob; tstops = [GABA_end, GABA_start, NMDA_end, NMDA_start])
 
     return plot_protocol_response(
@@ -218,7 +187,7 @@ function morozova_2016_figure_A2()
 
     function da!(du, u, p, t)
 
-        da_common!(du, u, p, t)
+        DAIntrinsic.da_intrinsic!(du, u, p, t)
 
         v = u[1]
 
@@ -240,7 +209,7 @@ function morozova_2016_figure_A2()
     Tmax = 8000.0
     tspan = (0, Tmax)
 
-    prob = DE.ODEProblem(da!, u0, tspan, ())
+    prob = DE.ODEProblem(da!, u0, tspan, 0.18)
     sol = DE.solve(prob; tstops = [GABA_start, NMDA_start, NMDA_end, GABA_end])
 
     return plot_protocol_response(
@@ -255,8 +224,5 @@ function morozova_2016_figure_A2()
     )
 end
 
-function main()
-    figure_A1 = morozova_2016_figure_A1()
-    figure_A2 = morozova_2016_figure_A2()
-    return figure_A1, figure_A2
-end
+morozova_2016_figure_A1()
+morozova_2016_figure_A2()

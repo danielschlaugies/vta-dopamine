@@ -6,40 +6,6 @@ using VTADopamine
 
 ENV["QT_QPA_PLATFORM"] = "xcb"
 
-# I_h and I_GIRK depend on ethanol concentration
-const EtOh = 0.0
-
-function da_intrinsic!(du, u, p, t)
-
-    v, Ca, h, q = u
-
-    m = Equations.DA.m_inf(v)
-
-    g_Ca = Parameters.g_bar_Ca * Equations.DA.ca_gating(v)
-    g_KCa = Parameters.g_bar_KCa * Equations.DA.k_ca_gating(Ca)
-    g_K = Parameters.g_bar_K * Equations.DA.k_gating(v)
-    g_sNa = Parameters.g_bar_sNa * Equations.DA.sNa_gating(v)
-    g_Na = Parameters.g_bar_Na * m^3 * h
-    g_l = p
-
-    #dv/dt
-    du[1] = g_Ca * (Parameters.E_Ca - v) +                      # I_Ca
-        g_KCa * (Parameters.E_K - v) +                          # I_KCa
-        g_K * (Parameters.E_K - v) +                            # I_K
-        g_sNa * (Parameters.E_Na - v) +                         # I_sNa
-        g_Na * (Parameters.E_Na - v) +                          # I_Na
-        g_l * (Parameters.E_l - v) +                            # I_l
-        Parameters.g_h(EtOh) * q * (Parameters.E_h - v) +       # I_h
-        Parameters.g_GIRK(EtOh) * (Parameters.E_K - v)   # I_GIRK
-
-    #dCa/dt
-    du[2] = Equations.DA.Ca_differential(Ca, v, g_Ca, p, Parameters.E_Ca)
-
-    du[3], du[4] = Equations.DA.gating_derivatives(v, h, q)
-    
-
-end
-
 const PLOT_STYLE = (
     framestyle = :box,
     gridalpha = 0.2,
@@ -57,7 +23,7 @@ function plot_voltage_and_ca()
     tspan = (0, 5000)
 
     g_l = 0.18
-    prob = DE.ODEProblem(da_intrinsic!, u0, tspan, 0.18)
+    prob = DE.ODEProblem(DAIntrinsic.da_intrinsic!, u0, tspan, 0.18)
     sol = DE.solve(prob)
 
     time_s = sol.t / 1000.0
@@ -90,7 +56,7 @@ function plot_leakage_rate()
         u0 = [v_init, 40.0, Equations.DA.h_inf(v_init), Equations.DA.q_inf(v_init)]
         tspan = (0, Tmax)
 
-        prob = DE.ODEProblem(da_intrinsic!, u0, tspan, g_l)
+        prob = DE.ODEProblem(DAIntrinsic.da_intrinsic!, u0, tspan, g_l)
         sol = DE.solve(prob)
 
         freq = Utils.average_spike_frequency(sol.t / 1000.0, sol[1, :], -40.0)
