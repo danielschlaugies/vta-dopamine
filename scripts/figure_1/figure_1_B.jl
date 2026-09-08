@@ -68,5 +68,5 @@ plot_rate_async = Plots.plot(
 )
 
 p = Plots.plot(plot_spikes_async, plot_spikes_sync, plot_rate_async,plot_rate_sync)
-Plots.savefig(p, joinpath(@__DIR__, "figure_1_B.svg"))
+Plots.savefig(p, joinpath(@__DIR__, "figure_1_B.png"))
 display(p)
