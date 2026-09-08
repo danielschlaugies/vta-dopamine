@@ -5,8 +5,11 @@ import DiffEqCallbacks as CB
 import Random
 import Distributions
 import StatsBase
+import CSV
+import DataFrames
 
 using Base.Threads
+using LaTeXStrings
 
 using VTADopamine
 
@@ -83,7 +86,7 @@ function plot()
     plt = Plots.plot(
         EtOH_values, DA_values;
         xlabel="EtOH concentration (g/kg)",
-        ylabel="Mean Dopamine (mu M)",
+        ylabel=latexstring("Mean Dopamine ",  L"(\mu \textrm{M})"),
         linewidth=2,
         legend=false
     )
@@ -93,7 +96,7 @@ end
 
 function plot_with_shifted_sigmoid()
     rng = Random.Xoshiro(1234)
-    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = true, rng=rng)
+    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.28, 4.0, 5.0; jitter = true, rng=rng)
     spikes *= 1000
     cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
     j = Parameters.j_sigmoid.(cumulative_signal)
@@ -126,15 +129,18 @@ function plot_with_shifted_sigmoid()
         println("EtOH: $e g/kg, Mean Dopamine: $mean_dopamine")
     end
 
+    df = DataFrames.DataFrame(EtOH=EtOH_values, MeanDopamine=DA_values)
+    CSV.write(joinpath(@__DIR__, "figure_6_A_data.csv"), df)
+
     plt = Plots.plot(
         EtOH_values, DA_values;
         xlabel="EtOH concentration (g/kg)",
-        ylabel="Mean Dopamine (mu M)",
+        ylabel=latexstring("Mean Dopamine ",  L"(\mu \textrm{M})"),
         title= "figure 6, shifted sigmoids",
         linewidth=2,
         legend=false
     )
-    Plots.savefig(plt, joinpath(@__DIR__, "figure_6_A_sigmoid_shifted.svg"))
+    Plots.savefig(plt, joinpath(@__DIR__, "figure_6_A_sigmoid_shifted.png"))
     return plt
 end
 
@@ -149,7 +155,7 @@ function plot_6_D_and_E()
 
     plots_D = []
     plots_E = []
-    for EtOH in [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
+    for EtOH in [0.0, 2.0, 3.0]
         p = Parameters.ModelParameters(
         100,  # N DA
         50, # N GABA
@@ -158,10 +164,14 @@ function plot_6_D_and_E()
         connections,
         j,
         EtOH,
-        Parameters.g_h(EtOH),
-        Parameters.g_GIRK(EtOH),
-        Parameters.g_AMPA_DA(EtOH),
-        Parameters.g_GABA(EtOH)
+        # Parameters.g_h(EtOH),
+        Parameters.denormalized_g_h(EtOH),
+        # Parameters.g_GIRK(EtOH),
+        Parameters.denormalized_g_GIRK(EtOH),
+        # Parameters.g_AMPA_DA(EtOH),
+        Parameters.denormalized_g_AMPA_DA(EtOH),
+        # Parameters.g_GABA(EtOH)
+        Parameters.denormalized_g_GABA(EtOH),
         )
 
         u0 = SmallNetwork.get_initial_conditions(p)
