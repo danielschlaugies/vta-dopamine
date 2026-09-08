@@ -20,7 +20,12 @@ GABA_NETWORK_PLOTS := \
 
 GABA_PLOTS := $(GABA_INTRINSIC_PLOTS) $(GABA_NETWORK_PLOTS)
 
-all: da_figures gaba_figures
+MOROZOVA_LIKE_PLOTS := \
+	scripts/misc/morozova_like_figure_2.png \
+	scripts/misc/morozova_like_figure_12.png \
+
+
+all: da_figures gaba_figures morozova_like_figures
 
 
 
@@ -41,7 +46,13 @@ $(GABA_INTRINSIC_PLOTS) &: scripts/GABA/gaba_neuron_single.jl $(MODEL_SOURCES) P
 $(GABA_NETWORK_PLOTS) &: scripts/GABA/gaba_coupling.jl $(MODEL_SOURCES) Project.toml Manifest.toml
 	julia --project=. scripts/GABA/gaba_coupling.jl
 
+morozova_like_figures: $(MOROZOVA_LIKE_PLOTS)
 
+scripts/misc/morozova_like_figure_2.png &: scripts/misc/morozova_figure_2.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. -e 'include("scripts/misc/morozova_figure_2.jl"); run(14.0, 0.14)'
+
+scripts/misc/morozova_like_figure_12.png &: scripts/misc/morozova_figure_12.jl $(MODEL_SOURCES) Project.toml Manifest.toml
+	julia --project=. -e 'include("scripts/misc/morozova_figure_12.jl"); run(14.0, 0.14)'
 
 clean:
 	rm -f $(DA_PLOTS)
