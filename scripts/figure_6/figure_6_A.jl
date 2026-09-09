@@ -96,7 +96,7 @@ end
 
 function plot_with_shifted_sigmoid()
     rng = Random.Xoshiro(1234)
-    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.28, 4.0, 5.0; jitter = true, rng=rng)
+    spikes, _ = Glu.glu_spikes(50, 60_000.0 / 1000, 14.0, 0.14, 4.0, 5.0; jitter = true, rng=rng)
     spikes *= 1000
     cumulative_signal = Glu.bin_spike_counts(spikes, 60_000.0)
     j = Parameters.j_sigmoid.(cumulative_signal)
