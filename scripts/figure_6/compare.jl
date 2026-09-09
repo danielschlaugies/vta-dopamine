@@ -1,5 +1,6 @@
 import Plots
 import CSV
+import DataFrames
 
 using LaTeXStrings
 
