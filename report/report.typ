@@ -226,16 +226,42 @@ The corresponding reparametrized sigmoid functions are displayed in @etoh-sigmoi
 )<etoh-sigmoid-denormalized>
 
 = Complete Specification of the Dynamical System
+This section defines the implemented dynamical system.
+Time is given in milliseconds, membrane potentials in millivolts, conductances in $"mS"/"cm"^2$ and membrane capacitance in $"mF"/"cm"^2$.
+All membrane currents follow the inward-positive convention given in @general-current.
 
-For the $i$-th dopaminergic neurons, let
-$ overline(z)_i (t) = 1 / 10 sum_(j in cal(C)_i) "GABA"_j (t), $ where $cal(C)_i$ is the set of indices of GABAergic neurons that are connected to the $i$-th DA neuron.
-Each $cal(C)_i$ contains precisely $10$ indices and in the simulation, the sets $cal(C)_i$ are randomly initialised (in the implementation this is done by sampling a random permutation of size $N_"GABA"$ and then selecting the image of $1$ to $10$) and not modified during the simulation.
+== Populations, States and Coupling
+There are $N_"DA" = 100$ dopaminergic neurons and $N_"GABA" = 50$ GABAergic neurons.
+The time-dependent state of the $i$-th DA neuron is given as
+$
+  bold(x)_i^"DA" = (v_i, ["Ca"^(2+)]_i, h_i, q_i, ["DA"]_i), quad i = 1, dots, N_"DA",
+$
+where $v_i$ denotes membrane potential, $["Ca"^(2+)]_i$ calcium concentration, $h_i$ is an activation variable for sodium current, $q_i$ is the activation variable for the HCN-channel and $["DA"]_i$ denotes dopamine concentration.
 
-Also let
+Similarly, the time-dependent state of the $i$-th GABAergic neuron is represented by the vector
 $
-  overline(V)^"G" = 1 / N_"GABA" sum_(i = 1)^(N_"GABA") v_i^"G"
+  bold(x)_i^"G" = (v_i^"G", n_i, h_i^"G", "GABA"_i), quad i = 1, dots, N_"GABA",
 $
-denote the average membrane potential of the GABA population, where $v_i^"G"$ is the membrane potential of the $i$-th GABA neuron.
+where $v_i^"G"$ is the membrane potential on the $i$-th GABA neuron, $n_i$ is the activation variable for the potassium-channel, $h_i^"G"$ is an activation variable used in the sodium channel and $"GABA"_i$ can be considered as the synaptic output of the $i$-th GABA neuron.
+
+Each DA neuron receives inhibitory input from a randomly initialised but then fixed set $cal(C)_i$ of ten different GABA neurons.
+This input is given as
+$
+  overline(z)_i (t) = 1 / 10 sum_(j in cal(C)_i) "GABA"_j (t), quad bar(cal(C)_i) = 10, med cal(C)_i subset {1, dots, N_"DA"}.
+$
+Lastly, the average membrane potential of the GABA population is defined as
+$
+  overline(V)^"G" = 1 / N_"GABA" sum_(i = 1)^(N_"GABA") v_i^"G".
+$
+
+These population sizes follow @diVolo2019, however the population average is used in the electrical coupling between GABA neurons and as such is not directly clear from @diVolo2019.
+Nevertheless, #text(red)[give reason and reference here]
+
+
+
+== Glutamatergic Input and Synaptic State
+Glutamatergic input is generated for $50$ afferents.
+#text(red)[TODO: maybe deserves better explanation]
 
 Further denote
 $
@@ -587,25 +613,25 @@ $
       [$N_"GABA"$],[Number of GABAergic neurons],[$50$],
       [$["Mg"^(2+)]$], [Magnesium concentration], [$1.4 "mM"$],
       [$m_e$], [Slope of voltage dependent NMDA gating], [0.062],
-      [$["DA"]_max$], [Released dopamine concentration per spike], [$0.1 mu"M"$],
+      [$["DA"]_max$], [#text(red)[Released dopamine concentration per spike]], [$0.1 mu"M"$],
       [$V_max$], [Maximal rate of dopamine uptake], [$0.004 med mu"M"/"ms"$],
       [$K_m$], [Affinity of dopamine transporter], [$0.2 med mu"M"$],
-      [$K_"Ca"$], [Dissociation constant for calcium dependent potassium channel], [$160 "nM"$],
+      [$K_"Ca"$], [#text(red)[Dissociation constant for calcium dependent potassium channel]], [$160 "nM"$],
       [$beta$], [Calcium buffering coefficient], [$0.00023$],
-      [$r$], [Radius of compartment #text(red)[TODO: which compartment]], [$0.2 med mu"m"$],
+      [$r$], [Radius of compartment #text(blue)[TODO: which compartment]], [$0.2 med mu"m"$],
       [$z$], [Valence of calcium], [$2$],
       [$F$], [Faraday's constant], [$9.6485 times 10^4 "C"/"mol"$],
       [$P_"Ca"$], [Maximum rate of calcium removal through pump], [$1923 (mu"m")/"s"$],
-      [$c_a$],[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$],[1.2],
-      [$c_a$],[Sigmoid midpoint for $g_"GABA"$],[2.4],
-      [$c_s$],[Sigmoid slope for ethanol dependent conductances],[$0.3$],
-      [$epsilon$],[numerical cutoff to avoid singularities],[$1 times 10-5$],
-      [$v_"threshold"$],[DA membrane potential treshold to detect spikes],[$-40 "mV"$]
+      [$c_a$],[#text(red)[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$]],[1.2],
+      [$c_a$],[#text(red)[Sigmoid midpoint for $g_"GABA"$]],[2.4],
+      [$c_s$],[#text(red)[Sigmoid slope for ethanol dependent conductances]],[$0.3$],
+      [$epsilon$],[#text(red)[numerical cutoff to avoid singularities]],[$1 times 10-5$],
+      [$v_"thr"^"DA"$],[#text(red)[DA membrane potential treshold to detect spikes]],[$-40 "mV"$]
 
     )
   ],
   caption: [
-    Model parameters and constants.
+    Model parameters and constants. Parameters that are either not explicitly given or digress from the ones reported in #cite(<diVolo2019>, form: "prose", style: "apa") have a red description.
   ],
 ) <model-parameters-table>
 
