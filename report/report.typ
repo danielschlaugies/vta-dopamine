@@ -251,7 +251,8 @@ $
 
 $
   j(Q(t)) &= 1 / (1 + exp(-(Q(t) - 9) / 1.3)) \
-  Q(t) &= sum_(i = 1)^50 bb(1)_([t_(j, i), t_(j, i) + 1))
+  Q(t) &= sum_(i = 1)^50 q_i(t) \
+  q_i(t) &= sum_(j in {"spikes of " i"-th glu afferent" }) bb(1)_([t_(j, i), t_(j, i) + 1)) (t)
 $
 
 == DA population
@@ -321,8 +322,9 @@ $
 
     table.cell(colspan: 3, fill: luma(235))[*Synaptic and GABA related functions*],
     [$B(v)$], [$1 / (1 + 0.1 ["Mg"^(2+)] exp(-m_e v))$], [NDMA synaptic channels],
-    [$g_"spike" (v)$], [$1 / (1 + exp(-v/2))$],
+    [$g_"spike" (v)$], [$1 / (1 + exp(-v/2))$],[$"GABA"$ variables],
   ),
+  caption: [Summary of used gating functions.]
 )
 
 == Voltage Dependent Rate Functions
@@ -347,7 +349,8 @@ $
     [$alpha_n$],[$0.01 (v + 29) / (1 - exp(-(v + 29) / 10))$],[$n$ inactivation rate],
     [$beta_n$],[$0.0875 exp(-(v + 39) / 80)$],[$n$ inactivation rate],
 
-  )
+  ),
+  caption: [Specifics and rates used in gating functions.]
 )
 
 == Model Parameters
