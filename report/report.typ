@@ -469,7 +469,7 @@ $
         $55 "mV"$
       ],
       [$E_l$], [Leak reversal potential on DA neuron], [$-35 "mV"$],
-      [$E_"l,G"$], [Leak reversal potential on GABA neuron], [$-51 "mV"$],
+      [$E_"lg"$], [Leak reversal potential on GABA neuron], [$-51 "mV"$],
       [$E_"NMDA"$],
       [NMDA reversal potential on DA and GABA neurons],
       [
@@ -692,7 +692,7 @@ $
       [$["DA"]_max = 0.1 "uM"$],
       [Taken from @Morozova2016.],
       [DA spike threshold], [not reported], [upward crossing of $-40 "mV"$], [reported in @Morozova2016],
-    ),
+    )
   ],
   caption: [Overview of all discrepancies and changes made to the model of #cite(<diVolo2019>, form: "prose", style: "apa")],
 )<table-of-model-changes>
