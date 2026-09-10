@@ -62,7 +62,7 @@ end
     
     function gaba_application!(du, u, p, t)
         DAIntrinsic.da_intrinsic!(du, u, p, t)
-        v = du[1]
+        v = u[1]
         
         du[1] += 5 * (Parameters.E_GABA - v)
     end
