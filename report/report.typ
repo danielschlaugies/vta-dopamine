@@ -249,6 +249,11 @@ $
   frac(dif s^"act, NDMA", dif t) & = (j(t) (1-s^"act, NMDA")) / tau_"nact" - ((1-j(t)) s^"act, NMDA") / tau_"ndeact".
 $
 
+$
+  j(Q(t)) &= 1 / (1 + exp(-(Q(t) - 9) / 1.3)) \
+  Q(t) &= sum_(i = 1)^50 bb(1)_([t_(j, i), t_(j, i) + 1))
+$
+
 == DA population
 
 $
@@ -411,12 +416,12 @@ $
       [
         $50 "mS"/"cm"^2$
       ],
-      [$overline(g)_"Na,G"$],
+      [$overline(g)_"Nag"$],
       [Maximal sodium conductance on GABA neuron],
       [
         $22 "mS"/"cm"^2$
       ],
-      [$overline(g)_"K,G"$],
+      [$overline(g)_"Kg"$],
       [Maximal potassium conductance on GABA neuron],
       [
         $7 "mS"/"cm"^2$
@@ -584,7 +589,7 @@ $
       [$beta$], [Calcium buffering coefficient], [$0.00023$],
       [$r$], [Radius of compartment #text(red)[TODO: which compartment]], [$0.2 med mu"m"$],
       [$z$], [Valence of calcium], [$2$],
-      [$F$], [Faraday's constant], [$9.6485 "C"/"mol"$],
+      [$F$], [Faraday's constant], [$9.6485 * 10^4 "C"/"mol"$],
       [$P_"Ca"$], [Maximum rate of calcium removal through pump], [$1923 (mu"m")/"s"$],
       [$c_a$],[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$],[1.2],
       [$c_a$],[Sigmoid midpoint for $g_"GABA"$],[2.4],
@@ -655,7 +660,7 @@ $
       [di Volo et al. @diVolo2019 state that $k_(D 2)$ is set to zero in all simulations, which makes $S_(D 2)$ approach $1$ exponentially. See @GIRK-current],
       [voltage dependent time constant for HCN activation variable],
       [$tau_q (v) = 320 + 1850 + exp(-(v + 80) / 18)$],
-      [$tau_q (v) = 550 + \ 1860 exp(-((v - 83.6) / 19.4)^2)$],
+      [$tau_q (v) = 550 + \ 1860 exp(-((v + 83.6) / 19.4)^2)$],
       [di Volo et al. cite @tateno2011, but value in @tateno2011 differs. Also reported as a comment in @MorozovaMatlab2020.],
 
       table.cell(colspan: 4, fill: luma(228), inset: (x: 5pt, y: 3pt))[*GABA Neurons*],
