@@ -583,6 +583,8 @@ $
         fill: luma(225),
         inset: (x: 5pt, y: 3pt),
       )[*Additional Parameters and Constants*],
+      [$N_"DA"$],[Number of dopaminergic neurons],[$100$],
+      [$N_"GABA"$],[Number of GABAergic neurons],[$50$],
       [$["Mg"^(2+)]$], [Magnesium concentration], [$1.4 "mM"$],
       [$m_e$], [Slope of voltage dependent NMDA gating], [0.062],
       [$["DA"]_max$], [Released dopamine concentration per spike], [$0.1 mu"M"$],
@@ -592,11 +594,13 @@ $
       [$beta$], [Calcium buffering coefficient], [$0.00023$],
       [$r$], [Radius of compartment #text(red)[TODO: which compartment]], [$0.2 med mu"m"$],
       [$z$], [Valence of calcium], [$2$],
-      [$F$], [Faraday's constant], [$9.6485 * 10^4 "C"/"mol"$],
+      [$F$], [Faraday's constant], [$9.6485 times 10^4 "C"/"mol"$],
       [$P_"Ca"$], [Maximum rate of calcium removal through pump], [$1923 (mu"m")/"s"$],
       [$c_a$],[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$],[1.2],
       [$c_a$],[Sigmoid midpoint for $g_"GABA"$],[2.4],
-      [$c_s$],[Sigmoid slope for ethanol dependent conductances],[$0.3$]
+      [$c_s$],[Sigmoid slope for ethanol dependent conductances],[$0.3$],
+      [$epsilon$],[numerical cutoff to avoid singularities],[$1 times 10-5$],
+      [$v_"threshold"$],[DA membrane potential treshold to detect spikes],[$-40 "mV"$]
 
     )
   ],
