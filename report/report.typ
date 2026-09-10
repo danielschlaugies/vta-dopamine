@@ -1,5 +1,4 @@
-#set document(title: "Implementation of VTA Dopamine Model",
-  author: "Daniel Schlaugies")
+#set document(title: "Implementation of VTA Dopamine Model", author: "Daniel Schlaugies")
 
 
 #set page(numbering: "1")
@@ -32,42 +31,42 @@ but rather a current density and similarly conductance densities are given inste
 
 Time evolution of the membrane potential of a single DA neuron is given by the differential equation
 $
-  c_m frac(dif v, dif t) &= #context {
-    let lower = $underbrace(
-      I_"Ca"
-      + I_K
-      + I_(K, "Ca")
-      + I_"sNa"
-      + I_"Na"
-      + I_"leak"
-      + I_h
-      + I_"GIRK",
-      "intrinsic currents",
-    )
-    + I_"AMPA"
-    + I_"GABA"$
+  c_m frac(dif v, dif t) & = #context {
+                             let lower = $underbrace(
+                               I_"Ca"
+                               + I_K
+                               + I_(K, "Ca")
+                               + I_"sNa"
+                               + I_"Na"
+                               + I_"leak"
+                               + I_h
+                               + I_"GIRK",
+                               "intrinsic currents",
+                             )
+                             + I_"AMPA"
+                             + I_"GABA"$
 
-    let upper = $#hide[$I_"Ca"$]
-      + #hide[$I_K$]
-      + #hide[$I_(K, "Ca")$]
-      + #hide[$I_"sNa"$]
-      + #hide[$I_"Na"$]
-      + #hide[$I_"leak"$]
-      + overbrace(
-        #hide[$I_h + I_"GIRK" + I_"AMPA" + I_"GABA"$],
-        "EtOH dependent",
-      )$
+                             let upper = $#hide[$I_"Ca"$]
+                             + #hide[$I_K$]
+                             + #hide[$I_(K, "Ca")$]
+                             + #hide[$I_"sNa"$]
+                             + #hide[$I_"Na"$]
+                             + #hide[$I_"leak"$]
+                             + overbrace(
+                               #hide[$I_h + I_"GIRK" + I_"AMPA" + I_"GABA"$],
+                               "EtOH dependent",
+                             )$
 
-    let lower-width = measure(lower).width
-    let upper-width = measure(upper).width
-    let total-width = calc.max(lower-width, upper-width)
+                             let lower-width = measure(lower).width
+                             let upper-width = measure(upper).width
+                             let total-width = calc.max(lower-width, upper-width)
 
-    lower
-    h(-lower-width)
-    upper
-    h(total-width - upper-width)
-  }
-  + I_"NMDA".
+                             lower
+                             h(-lower-width)
+                             upper
+                             h(total-width - upper-width)
+                           }
+                           + I_"NMDA".
 $
 
 === Calcium Current
@@ -77,7 +76,7 @@ without explicitly giving $alpha_c$ or $beta_c$ and refer to @Kuznetsov2005.
 However, #cite(<Kuznetsov2005>, style: "apa", form: "prose") report calcium gating as
 $ ((alpha_c (v)) / (alpha_c (v) + beta_c (v)))^4 $
 <calcium-gating-correct>
-and give 
+and give
 $ alpha_c (v) = -0.0032(v + 50) / (exp(-(v + 50) / 5) - 1) quad beta_c (v) = 0.05 exp(-(v + 55) / 40). $
 <alpha_c-and-beta_c-wrong>
 Since di Volo et al. base their work on their previous work in @Morozova2016 and its implementation (to be found in @MorozovaMatlab2016), which uses @calcium-gating-correct, we decided for this choice in our implementation too.
@@ -105,12 +104,14 @@ As @diVolo2019 is based on @Morozova2016, we decided to use $K_("Ca") = 160 "nM"
 === Sodium Current
 <sodium-current>
 In the supplementary material of @diVolo2019, di Volo et al., the sodium activation $m$ and sodium inactivation $h$ are reported to obey the following Hodgkin Huxley type equations
-$ (dif m) /(dif t) &= alpha_m (v)(1 - m) - beta_m (v) m \
-(dif h) /(dif t) &= alpha_h (v)(1 - h) - beta_h (v) h, $
+$
+  (dif m) /(dif t) & = alpha_m (v)(1 - m) - beta_m (v) m \
+  (dif h) /(dif t) & = alpha_h (v)(1 - h) - beta_h (v) h,
+$
 <sodium-activation-and-inactivation-dynamic>
-where 
+where
 $ alpha_m (v) = (0.1 (v + 25)) / (exp((v + 25) / 10) -1), quad beta_m (v) = 4 exp(v / 18) $
-and 
+and
 $ alpha_h (v) = 0.07 exp(v / 20), quad beta_h (v) = 1 / (exp((v + 30) / 10) + 1). $
 <alpha-h-and-beta-h-DA-di-volo>
 However, to our understanding, these equations do not seem to be consistent with the activation and inactivation dynamics for sodium reported in @Gerstner2014 (e.g. see @Gerstner2014[Figure 2.3]).
@@ -122,7 +123,7 @@ In particular, dynamics of $m$ are assumed to be instantaneous, i.e. $m = m_infi
 where
 $ alpha_m (v) = -0.32 (v + 39) / (exp(-(v + 39) / 4) - 1), quad beta_m (v) = 0.28 (v + 4) / (exp((v + 4) / 5) - 1). $
 The activation, respectively inactivation, rates for $h$ are then given by
-$ alpha_h (v) = 0.01 exp(-(v + 47) / 18), quad beta_h (v) = 1.25 /(1 +  exp(-(v + 24) / 5)). $
+$ alpha_h (v) = 0.01 exp(-(v + 47) / 18), quad beta_h (v) = 1.25 /(1 + exp(-(v + 24) / 5)). $
 #text(red)[TODO: mention choice for activation used instead and compare to other choices]
 
 In @da-sodium-activation-comparison-figure, an overview of different formulations for sodium activation is given.
@@ -130,11 +131,11 @@ In the fourth column, $tau_h = 1 / (alpha_h + beta_h)$ is plotted.
 Notably, the time scale for di Volo et al.'s reported formulation is approximately one magnitude lower than Morozova et al.'s.
 
 Furthermore, also note that $tau_h$ as reported in @JoonHa2013 reaches values greater than $10^5 "ms"$.
-Since the formulations of @JoonHa2013 and @kuznetsov2006 only differ in the definition of $beta_h$, we presume that this is likely a transcription error. 
+Since the formulations of @JoonHa2013 and @kuznetsov2006 only differ in the definition of $beta_h$, we presume that this is likely a transcription error.
 
 #figure(
   image("../scripts/misc/da_sodium_activation_comparison.png"),
-  caption: [Comparison of different formulations for sodium activation of DA neurons.]
+  caption: [Comparison of different formulations for sodium activation of DA neurons.],
 ) <da-sodium-activation-comparison-figure>
 
 === Cyclic Nucleotide-Gated (HCN) Current
@@ -155,7 +156,7 @@ instead, which is on par with the usual formulation of gating variables in Hodgk
 
 Nonetheless, even this definition is not quite what is reported in the reference @tateno2011.
 In Tateno et al. @tateno2011, the activation variable $q$ is defined to obey the differential equation in @HCN-activation-differential-equation-correct,
-but they state 
+but they state
 $ tau_q (v) = 550 + 1860 exp(-((v + 83.6) / 19.4)^2). $
 Since this very activation function is stated as a comment in @MorozovaMatlab2020, we decided to use this definition as well.
 
@@ -171,21 +172,21 @@ it is said that in all simulations reported $k_(D 2)$ is set to zero without aff
 In that case @SD2_differential_equation_full reduces to
 $ (dif S_(D 2)) / (dif t) = (1 - S_(D 2)) / tau, $
 which is solved by
-$ S_(D 2) = 1 - (1 - S_(D 2)(0))exp(-1/500 t)$.
+$S_(D 2) = 1 - (1 - S_(D 2)(0))exp(-1/500 t)$.
 
 As this solution approaches $1$ exponentially,
 we decided to not use the activation variable $S_(D 2)$ and instead use $I_"GIRK" = g_"GIRK" (E_"GIRK" - v)$ directly.
 
 
 == GABA Neurons
-  
+
 $
   c_m frac(dif v, dif t) &= underbrace(I_"leak" + I_"K" + I_"Na", "intrinsic currents") + underbrace(I_"el", "electrical coupling") + underbrace(I_"AMPA" + I_"NMDA", "synaptic currents")
 $
 
 #figure(
   image("../scripts/misc/gaba_sodium_activation_comparison.png"),
-  caption: [Comparison of different formulations for sodium activation for GABA neurons.]
+  caption: [Comparison of different formulations for sodium activation for GABA neurons.],
 )
 
 == Ethanol Effects
@@ -196,121 +197,493 @@ $ P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - c_a) / c_s)), $
 where $P_0$ denotes conductance in the absence of EtOH,
 $P_max$ the maximal conductance for high EtOH concentrations and $x$ EtOH concentration in $"g"/"kg"$.
 For the conductances $g_"GIRK"$, $g_h$ and $g_"AMPA"$,
-the parameter $c_a = 0.4$ are stated and $c_a = 0.8$ for GABA conductance $g_"GABA"$.
-The slope of the sigmoid function is set to $c_s = 0.1$ for all conductances.
+the parameter $c_a = 0.4$ is stated and $c_a = 0.8$ for GABA conductance $g_"GABA"$.
+The slope of the sigmoid function is set to $c_s = 0.1$ for all four of these conductances.
 Graphically, this is shown in @etoh-sigmoid-di-volo.
 #figure(
   image("../scripts/misc/etoh_sigmoid_di_Volo.svg", width: 200pt),
-  caption: [Reported sigmoid functions for EtOH dependent parameters.]
+  caption: [Reported sigmoid functions for EtOH dependent parameters.],
 )<etoh-sigmoid-di-volo>
 
 However, later in the article, #cite(<diVolo2019>, form: "prose", style: "apa") state:
 #quote(attribution: [#cite(<diVolo2019>, style: "apa")], block: true)[
-at sufficiently low EtOH concentrations (0–2 g/kg), the increase in the AMPA and
-HCN channel conductances by EtOH produces an increase in DA
-neuron average firing rate. At these concentrations, the GABA
-receptor conductance is not strongly affected by EtOH. On the contrary, at high EtOH concentrations (2–3 g/kg), the GABAR conduc-
-tance on the DA neuron becomes sufficiently high to decrease the
-DA neuron firing rate and eventually (e.g. 3 g/kg) drives it below
-the values observed at baseline (no EtOH).
+  at sufficiently low EtOH concentrations (0–2 g/kg), the increase in the AMPA and
+  HCN channel conductances by EtOH produces an increase in DA
+  neuron average firing rate. At these concentrations, the GABA
+  receptor conductance is not strongly affected by EtOH. On the contrary, at high EtOH concentrations (2–3 g/kg), the GABAR conduc-
+  tance on the DA neuron becomes sufficiently high to decrease the
+  DA neuron firing rate and eventually (e.g. 3 g/kg) drives it below
+  the values observed at baseline (no EtOH).
 ]
-Nonetheless, this contradicts their stated sigmoid parametrization. 
+Nonetheless, this contradicts their stated sigmoid parametrization.
 I.e. in their reported sigmoid function, the GABA conductance $g_"GABA"$ is already close to its maximum for an EtOH concentration of $1 "g/kg"$, whereas they quote that $g_"GABA"$ should not be strongly affected at such an EtOH concentration.
 
-To better match the reported behavior of ethanol affected conductances and also make use of the full range of ethanol concentrations between $0 "g/kg"$ and $3 "g/kg"$, we interpreted $x$ in @etoh-sigmoid-di-volo as EtOH concentration normalized to $3 "g/kg"$, i.e. $tilde(x) = x / 3$.
+To better match the reported behavior of ethanol affected conductances and also make use of the full range of ethanol concentrations between $0 "g/kg"$ and $3 "g/kg"$, we interpreted $x$ in @etoh-sigmoid-di-volo as EtOH concentration normalized to $3 "g/kg"$, i.e. $x = ["EtOH"] / 3$.
 The corresponding reparametrized sigmoid functions are displayed in @etoh-sigmoid-denormalized.
 #figure(
   image("../scripts/misc/etoh_sigmoid_changed_sigmoid.svg", width: 200pt),
-  caption: [Sigmoid functions for EtOH dependent parameters, denormalized to $3 "g/kg"$.]
+  caption: [Sigmoid functions for EtOH dependent parameters, denormalized to $3 "g/kg"$.],
 )<etoh-sigmoid-denormalized>
 
-== Complete Specification of the Dynamical System
-With all the implemented corrections and made choices, the complete dynamical system is described by the following set of (differential) equations:
+= Complete Specification of the Dynamical System
+
+For the $i$-th dopaminergic neurons, let
+$ overline(z)_i (t) = 1 / 10 sum_(j in cal(C)_i) "GABA"_j (t), $ where $cal(C)_i$ is the set of indices of GABAergic neurons that are connected to the $i$-th DA neuron.
+Each $cal(C)_i$ contains precisely $10$ indices and in the simulation, the sets $cal(C)_i$ are randomly initialised (in the implementation this is done by sampling a random permutation of size $N_"GABA"$ and then selecting the image of $1$ to $10$) and not modified during the simulation.
+
+Also let
 $
-  c_m frac(dif v, dif t) &= g_l (E_l - v) + overline(g)_"K" 1 / (1 + exp(-(v + 10) / 7)) (E_"K" - v) + overline(g)_"KCa" ["Ca"]^4 / (["Ca"]^4 + 160^4) (E_"KCa" - v) \
-  &+ med overline(g)_"Ca" ((alpha_c (v)) / (alpha_c (v) + beta_c (v)))^4 (E_"Ca" - v) + overline(g)_"sNa" 1 / (1 + exp(-(v + 50) / 5)) (E_"Na" - v) \
-  &+ med overline(g)_"Na" m^3 h (E_"Na" - v) + P_"GIRK" (["EtOH"]) (E_"K" - v)
+  overline(V)^"G" = 1 / N_"GABA" sum_(i = 1)^(N_"GABA") v_i^"G"
+$
+denote the average membrane potential of the GABA population, where $v_i^"G"$ is the membrane potential of the $i$-th GABA neuron.
+
+Further denote
+$
+  p_"AMPA" = s^"act, AMPA" s^"des, AMPA" quad "and" quad p_"NMDA" = s^"act, NMDA".
 $
 
+== Activation and Desensitization of Synaptic Channels
+$
+  frac(dif s^"act, AMPA", dif t) & = (j(t) (1-s^"act, AMPA")) / tau_"act" - ((1-j(t)) s^"act, AMPA") / tau_"deact", \
+  frac(dif s^"des, AMPA", dif t) & = ((1-j(t)) (1-s^"des, AMPA")) / tau_"desrel" - (j(t) s^"des, AMPA") / tau_"des", \
+  frac(dif s^"act, NDMA", dif t) & = (j(t) (1-s^"act, NMDA")) / tau_"nact" - ((1-j(t)) s^"act, NMDA") / tau_"ndeact".
+$
 
-== Overview of Corrections and Interpretations
+== DA population
+
+$
+  c_m frac(dif v_i, dif t)
+  &= overline(g)_"K" k(v_i) (E_"K" - v_i)
+  + med overline(g)_"Ca" c(v_i)^4 (E_"Ca" - v_i) \
+  &+ med overline(g)_"KCa" H(["Ca"^(2+)]_i) (E_"K" - v_i)
+  + med overline(g)_"sNa" s(v_i) (E_"Na" - v_i) \
+  &+ med overline(g)_"Na" m_infinity (v_i)^3 h_i (E_"Na" - v_i)
+  + g_(l,i) (E_l - v_i) \
+  &+ med g_"GIRK" ("[EtOH]") (E_"K" - v_i)
+  + g_h (["EtOH"]) q_i (E_h - v_i) \
+  &+ med g_"AMPA,DA" (["EtOH"]) p_"AMPA" (E_"AMPA" - v_i) \
+  &+ med overline(g)_"NMDA,DA" B(v_i) p_"NMDA" (E_"NMDA" - v_i)
+  + g_"GABA" (["EtOH"]) overline(z)_i (E_"GABA" - v_i), \
+  frac(dif ["Ca"^(2+)]_i, dif t)
+  &= frac(2 beta, r)
+  (frac(
+      (overline(g)_"Ca" c(v_i)^4 + 0.1 g_(l,i))
+      , z F
+    ) (E_"Ca" - v_i) - P_"Ca" ["Ca"^(2+)]_i), \
+  frac(dif h_i, dif t)
+  &= alpha_h (v_i) (1-h_i) - beta_h (v_i) h_i, \
+  frac(dif q_i, dif t)
+  &= frac(Q(v_i) - q_i, tau_q (v_i)), \
+  frac(dif ["DA"]_i, dif t) &= ["DA"]_max sum_(t_(i, j) in {"spikes of" v_i}) delta (t - t_(i,j)) - frac(V_max ["DA"]_i, ["DA"]_i + K_m)
+$
+
+== GABA population
+$
+  c_m frac(dif v_i^"G", dif t) & = med overline(g)_"Nag" m_infinity^"G" (v_i^"G")^3 h_i^"G"
+                                 (E_"Na" - v_i^"G") \
+                               & + med overline(g)_"Kg" n_i^4 (E_"K" - v_i^"G")
+                                 + g_(l g,i) (E_(l g) - v_i^"G") \
+                               & + med g_"el" (overline(V)^"G" - v_i^"G")
+                                 + overline(g)_"NMDA,GABA" B(v_i^"G") med p_"NMDA" (E_"NMDA" - v_i^"G") \
+                               & + med overline(g)_"AMPA,GAGA" med p_"AMPA" (E_"AMPA" - v_i^"G"), \
+          frac(dif n_i, dif t) & = alpha_n (v_i^"G") (1-n_i) - beta_n (v_i^"G") n_i, \
+      frac(dif h_i^"G", dif t) & = 5 (alpha_h^"G" (v_i^"G") (1-h_i^"G")
+                                   - beta_h^"G" (v_i^"G") h_i^"G"), \
+     frac(dif "GABA"_i, dif t) & = (g_"spike" (v_i^"G") (1-"GABA"_i)) / tau_"gact"
+                                 - ((1-g_"spike" (v_i^"G")) "GABA"_i) / tau_"gdeact".
+$
+
+== Gatings and Kinetic Functions
+#figure(
+  table(
+    columns: (1.1fr, 2.8fr, 1.1fr),
+    inset: (x: 4pt, y: 6pt),
+    align: (left, center, left),
+    table.header[*Quantity*][*Definition*][*Used in*],
+
+    table.cell(colspan: 3, fill: luma(235))[*DA functions*],
+
+    [$k(v)$], [$1 / (1 + exp(-(v + 10) / 7))$], [$I_"K"$],
+    [$c (v)$], [$(alpha_c (v)) / (alpha_c (v) + beta_c)$], [$I_"Ca"$],
+    [$H(["Ca"^(2+)])$], [$["Ca"^(2+)]^4 / (["Ca"^(2+)]^4 + K_"Ca"^4)$], [$I_"KCa"$],
+    [$s(v)$], [$1 / (1 + exp(-(v+50)/5))$], [$I_"sNa"$],
+    [$m_infinity (v)$], [$(alpha_m (v)) / (alpha_m (v) + beta_m (v))$], [$I_"Na"$],
+    [$Q(v)$], [$1 / (1 + exp((v + 70) / 10))$], [$q$ dynamics],
+    [$tau_q (v)$], [$550 + 1860 exp(-((v + 83.6) / 19.4)^2)$], [$q$ dynamics],
+
+    table.cell(colspan: 3, fill: luma(235))[*GABA functions*],
+    [$m_infinity^"G" (v)$],[$(alpha_m^"G" (v)) / (alpha_m^"G" (v) + beta_m^"G" (v))$],[$I_"Nag"$],
+
+    table.cell(colspan: 3, fill: luma(235))[*Synaptic and GABA related functions*],
+    [$B(v)$], [$1 / (1 + 0.1 ["Mg"^(2+)] exp(-m_e v))$], [NDMA synaptic channels],
+    [$g_"spike" (v)$], [$1 / (1 + exp(-v/2))$],
+  ),
+)
+
+== Voltage Dependent Rate Functions
 
 #figure(
-  text(size: 8.5pt)[
-  #table(
-    columns: (1.15fr, 1.25fr, 1.35fr, 1.75fr),
-    inset: (x: 5pt, y: 4pt),
-    align: (x, y) => {
-      if x == 0 or x == 3 {
-        left + top
-      } 
-      else {
-        center + horizon
-      }
-    },
-    stroke: (x, y) => {
-      if y == 0 {
-        (bottom: 0.9pt)
-      }
-      else {
-        (bottom: 0.25pt + luma(210))
-      }
-    },
-    fill: (x, y) => {
-      if y == 0 {
-        luma(235)
-      }
-      else if calc.even(y) {
-        luma(248)
-      }
-    },
-    table.header[*Item*][*Published Formulation*][*Implementation*][*Rationale*],
+  table(
+    columns: (1.1fr, 2.8fr, 1.1fr),
+    table.header[*Quantity*][*Definition*][*Used in*],
 
-    table.cell(
-      colspan: 4,
-      fill: luma(228),
-      inset: (x: 5pt, y: 3pt)
-    )[*DA Neurons*],
-
-    [DA calcium gating],[$(alpha_c (v)^4) / (alpha_c (v)^4 + beta_c (v)^4)$],[$((alpha_c (v)) / (alpha_c (v) + beta_c (v)))^4$],[di Volo et al. @diVolo2019 base their model on @Morozova2016, which uses this formulation. Addionally, this formulation is reported in @JoonHa2013.],
-    [DA calcium gating $alpha_c (v)$ and $beta_c (v)$],[not reported],[#text(size: 8pt)[$alpha_c (v) &= -0.0032 (v + 52) / (exp(-(v + 52) / 3) - 1) \ beta_c (v) &= 0.05 exp(-(v + 57) / 40)$]],[Taken from @MorozovaMatlab2016, differs only slightly from reported equations in @JoonHa2013.],
-    [affinity constant of Hill equation of potassium dependent calcium current for DA neurons],[value not reported but misleadingly named $[K^+]$],[$K_("Ca") = 160 "nM"$],[Taken from @MorozovaMatlab2016, differs only slightly from reported value ($200 "nM"$) in @wilson2000.],
+    [$alpha_c (v)$],[$-0.0032 (v + 52) / (exp(-(v + 52) / 3) - 1)$],[$c(v)$],
+    [$beta_c (v)$],[$0.05 exp(-(v + 57) / 40)$],[$c(v)$],
+    [$alpha_m (v)$],[$-0.32 (v + 39) / (exp(-(v + 39) / 4) - 1)$],[$m_infinity$],
+    [$beta_m (v)$],[$0.28 (v + 4) / (exp((v + 4) / 5) - 1)$],[$m_infinity$],
+    [$alpha_h (v)$],[$0.01 exp(-(v + 47) / 18)$],[$h$ activation rate],
+    [$beta_h (v)$],[$1.25 / (1 + exp(-(v + 24) / 5))$],[$h$ inactivation rate],
 
 
+    [$alpha_m^"G" (v)$],[$0.1 (v + 30) / (1 - exp(-(v + 30) / 10))$],[$m_infinity^"G"$],
+    [$beta_m^"G" (v)$],[$4 exp(-(v + 55) / 18)$],[$m_infinity^"G"$],
+    [$alpha_h^"G"$],[$0.07 exp(-(v + 53) / 20)$],[$h^"G"$ activation rate],
+    [$beta_h^"G"$],[$1 / (1 + exp(-(v + 23) / 10))$],[$h^"G"$ inactivation rate],
+    [$alpha_n$],[$0.01 (v + 29) / (1 - exp(-(v + 29) / 10))$],[$n$ inactivation rate],
+    [$beta_n$],[$0.0875 exp(-(v + 39) / 80)$],[$n$ inactivation rate],
 
-    [sodium activation and inactivation dynamics for DA neurons],[],[],[see discussion in @sodium-current],
-    [sodium activation dynamics for $m$],[$(dif m) / (dif t) = alpha_m (v) (1 - m) - beta_m (v) m$],[$m = m_infinity (v) = (alpha_m (v)) / (alpha_m (v) + beta_m (v))$],[In @JoonHa2013, it is argued that the activation of $m$ can be assumed to be instantaneous, also this matches the implementation in @Morozova2016.],
-    [$m$ activation],[$alpha_m (v) = (0.1 (v+ 25)) / (exp((v + 25) / 10) - 1)$],[$alpha_m (v) = -0.32 (v + 39) / (exp(-(v + 39) / 4)- 1)$],[#text(red)[TODO: explain]],
-    [$m$ deactivation],[$beta_m (v) = 4 exp(v / 18)$],[$beta_m (v) = 0.28 (v + 4) / (exp((v + 4) / 5) - 1)$],[#text(red)[TODO]],
-    [$h$ activation],[$alpha_h (v) = 0.07 exp(v / 20)$], [$alpha_h (v) = 0.01 exp(-(v + 47) / 18)$], [#text(red)[TODO]],
-    [$h$ deactivation], [$beta_h (v) = 1 / (exp((v + 30) / 10) + 1)$],[$beta_h (v) = 1.25 / (1+ exp(-(v + 24) / 5))$],[#text(red)[TODO]],
-    [HCN activation variable],[$(dif q)/(dif t) = (q - Q(v)) / tau_q(v)$],[$(dif q)/(dif t) = (Q(v) - q) / tau_q(v)$],[Taken from @tateno2011, favours a stable equilibrium solution.],
-    [GIRK current], [$I_"GIRK" = g_"GIRK" S_(D 2) (E_"GIRK" - v)$], [$I_"GIRK" = g_"GIRK" (E_"GIRK" - v)$], [di Volo et al. @diVolo2019 state that $k_(D 2)$ is set to zero in all simulations, which makes $S_(D 2)$ approach $1$ exponentially. See @GIRK-current],
-    [voltage dependent time constant for HCN activation variable],[$tau_q (v) = 320 + 1850 + exp(-(v + 80) / 18)$],[$tau_q (v) = 550 + \ 1860 exp(-((v - 83.6) / 19.4)^2)$],[di Volo et al. cite @tateno2011, but value in @tateno2011 differs. Also reported as a comment in @MorozovaMatlab2020.],
-  
-    table.cell(
-      colspan: 4,
-      fill: luma(228),
-      inset: (x: 5pt, y: 3pt)
-    )[*GABA Neurons*],
-    [electrical coupling between GABA neurons],[$I_"el" = g_"el" (v_i - v_j)$ between GABA neurons $i$ and $j$],[$I_"el" = g_"el" (V - v_i),$ where $V$ is the average membrane potential over all GABA neurons.],[Done this way in @MorozovaMatlab2020. #text(red)[TODO: add detailed analysis (e.g. section) why to take average instead fo sum]],
-    [GABA sodium variable $h$],[$(dif h)/(dif t) = alpha_h (v) (1 - h) - beta_h (v) h$],[$(dif h) / (dif t) = 5 (alpha_h (v) (1 - h) - beta_h (v) h)$],[Additional factor of $5$ is found in @MorozovaMatlab2016 and also mentioned in @Wang1996.],
-    [$h$ activation],[$alpha_h (v) = (0.1 (v + 30))/(1- exp(-(v + 30) / 10))$],[$alpha_h (v) = 0.07 exp(-(v + 53) / 20)$],[#text(red)[TODO: write section about this and give comparison]],
+  )
+)
 
-    table.cell(
-      colspan: 4,
-      fill: luma(228),
-      inset: (x: 5pt, y: 3pt)
-    )[*Other*],
-    [sigmoid functions for EtOH dependent parameters],[$P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - c_a) / c_s))$],[$P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - 3 c_a) / (3 c_s)))$],[used EtOH values normalised to 3 $"g/kg"$, see @ethanol-effects],
+== Model Parameters
+#figure(
+  text(size: 8pt)[
+    #table(
+      columns: (1.25fr, 4fr, 1.25fr),
+      inset: (x: 5pt, y: 2.5pt),
+      align: (x, y) => if x == 2 { right + horizon } else { left + horizon },
+      stroke: (x, y) => {
+        if y == 0 {
+          (bottom: 0.8pt)
+        } else {
+          (bottom: 0.25pt + luma(215))
+        }
+      },
+      fill: (x, y) => {
+        if y == 0 {
+          luma(232)
+        } else if calc.even(y) {
+          luma(248)
+        }
+      },
 
-    table.cell(
-      colspan: 4,
-      fill: luma(228),
-      inset: (x: 5pt, y: 3pt)
-    )[*Dopamine Release*],
-    [released dopamine concentration per DA neuron spike],[$["DA"]_max$ not reported],[$["DA"]_max = 0.1 "uM"$],[Taken from @Morozova2016.],
-    [DA spike threshold],[not reported],[upward crossing of $-40 "mV"$],[reported in @Morozova2016]
+      table.header[*Parameter*][*Description*][*Value*],
+
+      table.cell(
+        colspan: 3,
+        fill: luma(225),
+        inset: (x: 5pt, y: 3pt),
+      )[*Membrane capacitance and conductances*],
+
+      [$c_m$], [Membrane capacitance of DA and GABA neurons], [$1 "µF"/"cm"^2$],
+      [$overline(g)_K$], [Maximal potassium conductance on DA neuron], [$1 "mS"/"cm"^2$],
+      [$overline(g)_"Ca"$],
+      [Maximal calcium conductance on DA neuron],
+      [
+        $2.5 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"KCa"$],
+      [
+        Maximal calcium-dependent potassium conductance on DA neuron
+      ],
+      [
+        $7.8 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"sNa"$],
+      [
+        Maximal subthreshold sodium conductance on DA neuron
+      ],
+      [
+        $0.13 "mS"/"cm"^2$
+      ],
+      [$g_l$],
+      [Leak conductances on DA neurons],
+      [
+        $cal(U)(0.13, 0.23) "mS"/"cm"^2$
+      ],
+      [$g_(l g)$],
+      [Leak conductances on GABA neurons],
+      [
+        $cal(U)(0.025, 0.075) "mS"/"cm"^2$
+      ],
+      [$overline(g)_"Na"$],
+      [Maximal sodium conductance on DA neuron],
+      [
+        $50 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"Na,G"$],
+      [Maximal sodium conductance on GABA neuron],
+      [
+        $22 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"K,G"$],
+      [Maximal potassium conductance on GABA neuron],
+      [
+        $7 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"AMPA,GABA"$],
+      [AMPA conductance on GABA neurons],
+      [
+        $0.8 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"NMDA,GABA"$],
+      [NMDA conductance on GABA neurons],
+      [
+        $0.5 "mS"/"cm"^2$
+      ],
+      [$g_"el"$],
+      [Gap-junction coupling between GABA neurons],
+      [
+        $0.02 "mS"/"cm"^2$
+      ],
+      [$overline(g)_"NMDA,DA"$],
+      [Maximal NMDA conductance on DA neuron],
+      [
+        $18 "mS"/"cm"^2$
+      ],
+
+      table.cell(
+        colspan: 3,
+        fill: luma(225),
+        inset: (x: 5pt, y: 3pt),
+      )[*Reversal potentials*],
+
+      [$E_h$], [HCN reversal potential on DA neuron], [$-20 "mV"$],
+      [$E_K$],
+      [Potassium reversal potential on DA and GABA neurons],
+      [
+        $-90 "mV"$
+      ],
+      [$E_"Ca"$], [Calcium reversal potential on DA neuron], [$50 "mV"$],
+      [$E_"Na"$],
+      [Sodium reversal potential on DA and GABA neurons],
+      [
+        $55 "mV"$
+      ],
+      [$E_l$], [Leak reversal potential on DA neuron], [$-35 "mV"$],
+      [$E_"l,G"$], [Leak reversal potential on GABA neuron], [$-51 "mV"$],
+      [$E_"NMDA"$],
+      [NMDA reversal potential on DA and GABA neurons],
+      [
+        $0 "mV"$
+      ],
+      [$E_"AMPA"$],
+      [AMPA reversal potential on DA and GABA neurons],
+      [
+        $0 "mV"$
+      ],
+      [$E_"GABA"$], [GABA reversal potential on DA neuron], [$-90 "mV"$],
+
+      table.cell(
+        colspan: 3,
+        fill: luma(225),
+        inset: (x: 5pt, y: 3pt),
+      )[*Synaptic time constants*],
+
+      [$tau_"act"$],
+      [AMPA receptor activation time on DA and GABA neurons],
+      [
+        $1 "ms"$
+      ],
+      [$tau_"deact"$],
+      [
+        AMPA receptor deactivation time on DA and GABA neurons
+      ],
+      [
+        $1.6 "ms"$
+      ],
+      [$tau_"des"$], [AMPA receptor desensitization time], [$6.1 "ms"$],
+      [$tau_"desrel"$],
+      [AMPA receptor release from desensitization time],
+      [
+        $40 "ms"$
+      ],
+      [$tau_"nact"$],
+      [NMDA receptor activation time on DA and GABA neurons],
+      [
+        $7 "ms"$
+      ],
+      [$tau_"ndeact"$],
+      [
+        NMDA receptor deactivation time on DA and GABA neurons
+      ],
+      [
+        $170 "ms"$
+      ],
+      [$tau_"gact"$],
+      [GABA receptor activation time on DA and GABA neurons],
+      [
+        $0.08 "ms"$
+      ],
+      [$tau_"gdeact"$],
+      [
+        GABA receptor deactivation time on DA and GABA neurons
+      ],
+      [
+        $10 "ms"$
+      ],
+
+      table.cell(
+        colspan: 3,
+        fill: luma(225),
+        inset: (x: 5pt, y: 3pt),
+      )[*Ethanol-modulated conductance limits*],
+
+      [$P_0(g_h)$],
+      [HCN maximal conductance at zero EtOH concentration],
+      [
+        $0.2 "mS"/"cm"^2$
+      ],
+      [$P_M(g_h)$],
+      [HCN maximal conductance at $3 "g"/"kg"$ EtOH],
+      [
+        $0.8 "mS"/"cm"^2$
+      ],
+      [$P_0(g_"GIRK")$],
+      [GIRK maximal conductance at zero EtOH concentration],
+      [
+        $0.08 "mS"/"cm"^2$
+      ],
+      [$P_M(g_"GIRK")$],
+      [GIRK maximal conductance at $3 "g"/"kg"$ EtOH],
+      [
+        $0.1 "mS"/"cm"^2$
+      ],
+      [$P_0(g_"AMPA,DA")$],
+      [AMPA maximal conductance at zero EtOH concentration],
+      [
+        $3 "mS"/"cm"^2$
+      ],
+      [$P_M(g_"AMPA,DA")$],
+      [AMPA maximal conductance at $3 "g"/"kg"$ EtOH],
+      [
+        $12 "mS"/"cm"^2$
+      ],
+      [$P_0(g_"GABA")$],
+      [GABA maximal conductance at zero EtOH concentration],
+      [
+        $1.2 "mS"/"cm"^2$
+      ],
+      [$P_M(g_"GABA")$],
+      [GABA maximal conductance at $3 "g"/"kg"$ EtOH],
+      [
+        $4.8 "mS"/"cm"^2$
+      ],
+
+      table.cell(
+        colspan: 3,
+        fill: luma(225),
+        inset: (x: 5pt, y: 3pt),
+      )[*Additional Parameters and Constants*],
+      [$["Mg"^(2+)]$], [Magnesium concentration], [$1.4 "mM"$],
+      [$m_e$], [Slope of voltage dependent NMDA gating], [0.062],
+      [$["DA"]_max$], [Released dopamine concentration per spike], [$0.1 mu"M"$],
+      [$V_max$], [Maximal rate of dopamine uptake], [$0.004 med mu"M"/"ms"$],
+      [$K_m$], [Affinity of dopamine transporter], [$0.2 med mu"M"$],
+      [$K_"Ca"$], [Dissociation constant for calcium dependent potassium channel], [$160 "nM"$],
+      [$beta$], [Calcium buffering coefficient], [$0.00023$],
+      [$r$], [Radius of compartment #text(red)[TODO: which compartment]], [$0.2 med mu"m"$],
+      [$z$], [Valence of calcium], [$2$],
+      [$F$], [Faraday's constant], [$9.6485 "C"/"mol"$],
+      [$P_"Ca"$], [Maximum rate of calcium removal through pump], [$1923 (mu"m")/"s"$],
+      [$c_a$],[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$],[1.2],
+      [$c_a$],[Sigmoid midpoint for $g_"GABA"$],[2.4],
+      [$c_s$],[Sigmoid slope for ethanol dependent conductances],[$0.3$]
+
+    )
+  ],
+  caption: [
+    Model parameters and constants.
+  ],
+) <model-parameters-table>
+
+= Overview of Corrections and Interpretations
+
+#figure(
+  text(size: 8pt)[
+    #table(
+      columns: (1.15fr, 1.25fr, 1.35fr, 1.75fr),
+      inset: (x: 5pt, y: 4pt),
+      align: (x, y) => { if x == 0 or x == 3 { left + top } else { center + horizon } },
+      stroke: (x, y) => { if y == 0 { (bottom: 0.9pt) } else { (bottom: 0.25pt + luma(210)) } },
+      fill: (x, y) => { if y == 0 { luma(235) } else if calc.even(y) { luma(248) } },
+      table.header[*Item*][*Published Formulation*][*Implementation*][*Rationale*],
+
+      table.cell(colspan: 4, fill: luma(228), inset: (x: 5pt, y: 3pt))[*DA Neurons*],
+
+      [DA calcium gating],
+      [$(alpha_c (v)^4) / (alpha_c (v)^4 + beta_c (v)^4)$],
+      [$((alpha_c (v)) / (alpha_c (v) + beta_c (v)))^4$],
+      [di Volo et al. @diVolo2019 base their model on @Morozova2016, which uses this formulation. Addionally, this formulation is reported in @JoonHa2013.],
+      [DA calcium gating $alpha_c (v)$ and $beta_c (v)$],
+      [not reported],
+      [$alpha_c (v) &= -0.0032 (v + 52) / (exp(-(v + 52) / 3) - 1) \ beta_c (v) &= 0.05 exp(-(v + 57) / 40)$],
+      [Taken from @MorozovaMatlab2016, differs only slightly from reported equations in @JoonHa2013.],
+      [affinity constant of Hill equation of potassium dependent calcium current for DA neurons],
+      [value not reported but misleadingly named $[K^+]$],
+      [$K_("Ca") = 160 "nM"$],
+      [Taken from @MorozovaMatlab2016, differs only slightly from reported value ($200 "nM"$) in @wilson2000.],
+
+      [sodium activation and inactivation dynamics for DA neurons], [], [], [see discussion in @sodium-current],
+      [sodium activation dynamics for $m$],
+      [$(dif m) / (dif t) = alpha_m (v) (1 - m) - beta_m (v) m$],
+      [$m = m_infinity (v) = (alpha_m (v)) / (alpha_m (v) + beta_m (v))$],
+      [In @JoonHa2013, it is argued that the activation of $m$ can be assumed to be instantaneous, also this matches the implementation in @Morozova2016.],
+      [$m$ activation],
+      [$alpha_m (v) = (0.1 (v+ 25)) / (exp((v + 25) / 10) - 1)$],
+      [$alpha_m (v) = -0.32 (v + 39) / (exp(-(v + 39) / 4)- 1)$],
+      [#text(red)[TODO: explain]],
+      [$m$ deactivation],
+      [$beta_m (v) = 4 exp(v / 18)$],
+      [$beta_m (v) = 0.28 (v + 4) / (exp((v + 4) / 5) - 1)$],
+      [#text(red)[TODO]],
+      [$h$ activation],
+      [$alpha_h (v) = 0.07 exp(v / 20)$],
+      [$alpha_h (v) = 0.01 exp(-(v + 47) / 18)$],
+      [#text(red)[TODO]],
+      [$h$ deactivation],
+      [$beta_h (v) = 1 / (exp((v + 30) / 10) + 1)$],
+      [$beta_h (v) = 1.25 / (1+ exp(-(v + 24) / 5))$],
+      [#text(red)[TODO]],
+      [HCN activation variable],
+      [$(dif q)/(dif t) = (q - Q(v)) / tau_q(v)$],
+      [$(dif q)/(dif t) = (Q(v) - q) / tau_q(v)$],
+      [Taken from @tateno2011, favours a stable equilibrium solution.],
+      [GIRK current],
+      [$I_"GIRK" = g_"GIRK" S_(D 2) (E_"GIRK" - v)$],
+      [$I_"GIRK" = g_"GIRK" (E_"GIRK" - v)$],
+      [di Volo et al. @diVolo2019 state that $k_(D 2)$ is set to zero in all simulations, which makes $S_(D 2)$ approach $1$ exponentially. See @GIRK-current],
+      [voltage dependent time constant for HCN activation variable],
+      [$tau_q (v) = 320 + 1850 + exp(-(v + 80) / 18)$],
+      [$tau_q (v) = 550 + \ 1860 exp(-((v - 83.6) / 19.4)^2)$],
+      [di Volo et al. cite @tateno2011, but value in @tateno2011 differs. Also reported as a comment in @MorozovaMatlab2020.],
+
+      table.cell(colspan: 4, fill: luma(228), inset: (x: 5pt, y: 3pt))[*GABA Neurons*],
+      [electrical coupling between GABA neurons],
+      [$I_"el" = g_"el" (v_i - v_j)$ between GABA neurons $i$ and $j$],
+      [$I_"el" = g_"el" (V - v_i),$ where $V$ is the average membrane potential over all GABA neurons.],
+      [Done this way in @MorozovaMatlab2020. #text(red)[TODO: add detailed analysis (e.g. section) why to take average instead fo sum]],
+      [GABA sodium variable $h$],
+      [$(dif h)/(dif t) = alpha_h (v) (1 - h) - beta_h (v) h$],
+      [$(dif h) / (dif t) = 5 (alpha_h (v) (1 - h) - beta_h (v) h)$],
+      [Additional factor of $5$ is found in @MorozovaMatlab2016 and also mentioned in @Wang1996.],
+      [$h$ activation],
+      [$alpha_h (v) = (0.1 (v + 30))/(1- exp(-(v + 30) / 10))$],
+      [$alpha_h (v) = 0.07 exp(-(v + 53) / 20)$],
+      [#text(red)[TODO: write section about this and give comparison]],
+
+      table.cell(colspan: 4, fill: luma(228), inset: (x: 5pt, y: 3pt))[*Other*],
+      [sigmoid functions for EtOH dependent parameters],
+      [$P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - c_a) / c_s))$],
+      [$P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - 3 c_a) / (3 c_s)))$],
+      [used EtOH values normalised to 3 $"g/kg"$, see @ethanol-effects],
+
+      table.cell(colspan: 4, fill: luma(228), inset: (x: 5pt, y: 3pt))[*Dopamine Release*],
+      [released dopamine concentration per DA neuron spike],
+      [$["DA"]_max$ not reported],
+      [$["DA"]_max = 0.1 "uM"$],
+      [Taken from @Morozova2016.],
+      [DA spike threshold], [not reported], [upward crossing of $-40 "mV"$], [reported in @Morozova2016],
     ),
   ],
   caption: [Overview of all discrepancies and changes made to the model of #cite(<diVolo2019>, form: "prose", style: "apa")],
@@ -321,13 +694,15 @@ Simulation time is in $"ms"$.
 Euler integration with step-size $Delta t = 0.02 "ms"$, as in @MorozovaMatlab2016.
 Initial conditions steady state or as in @MorozovaMatlab2016.
 
+#text(red)[TODO mention singularity handling in activation functions]
+
 == Initial Conditions and Thresholds
 
 #heading(outlined: false, numbering: none)[Abbreviations]
 / VTA: ventral tegmental area
 / DA: dopamine
 / EtOH: ethanol
-/ GIRK: G-protein-coupled inwardly-rectifying potassium 
+/ GIRK: G-protein-coupled inwardly-rectifying potassium
 / Glu: glutamatergic
 / HCN: hyperpolarization-activated cyclic nucleotide-gated
 / NMDA: N-methyl-D-aspartate
