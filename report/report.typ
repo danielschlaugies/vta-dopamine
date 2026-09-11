@@ -255,131 +255,153 @@ $
 $
 
 These population sizes follow @diVolo2019, however the population average is used in the electrical coupling between GABA neurons and as such is not directly clear from @diVolo2019.
-Nevertheless, #text(red)[give reason and reference here]
+Nevertheless, #text(red)[give reason and reference here and improve previous sentence]
 
 
 
 == Glutamatergic Input and Synaptic State
 Glutamatergic input is generated for $50$ afferents.
-#text(red)[TODO: maybe deserves better explanation]
+Let $t_(k, l)$ denote the spike times of the $k$-th afferent.
+The corresponding signal is increased by unit for one millisecond for each spike.
+Hence writing $u_k (t)$ for the resulting signal, it holds
+$
+  u_k (t) = sum_l bb(1)_([t_(k, l), t_(k, l) + 1)) (t).
+$
+The cumulative signal of all $50$ afferents is then
+$
+  Q(t) = sum_(k = 1)^50 u_k (t).
+$
+Note that this must not be confused with the equilibrium solution for the HCN activation variable which is denoted by the same symbol.
+To model gating of AMPA and NMDA channels, the sigmoid
+$
+  j(t) = 1 / (1 + exp(-(Q(t) - 9) / 1.3))
+$
+is used.
+The actual open probabilities of the synaptic channels are
+$
+  p_"AMPA" = s^"act,AMPA" s^"des,AMPA" quad "and" quad p_"NMDA" = s^"act,NMDA".
+$
+The activation, respectively desensitization, variables obey the following differential equations
+$
+  frac(dif s^"act,AMPA", dif t) & = (j(t) (1-s^"act,AMPA")) / tau_"act" - ((1-j(t)) s^"act,AMPA") / tau_"deact", \
+  frac(dif s^"des,AMPA", dif t) & = ((1-j(t)) (1-s^"des,AMPA")) / tau_"desrel" - (j(t) s^"des,AMPA") / tau_"des", \
+  frac(dif s^"act,NDMA", dif t) & = (j(t) (1-s^"act,NMDA")) / tau_"nact" - ((1-j(t)) s^"act,NMDA") / tau_"ndeact".
+$
 
-Further denote
+== Ethanol-Dependent Conductances
+Ethanol concentration $["EtOH"]$ is given in $"g"/"kg"$, it affects the maximal conductances of the HCN, GIRK, AMPA DA and GABA channels.
+The dependence is modelled as a sigmoid function, i.e.
 $
-  p_"AMPA" = s^"act, AMPA" s^"des, AMPA" quad "and" quad p_"NMDA" = s^"act, NMDA".
+  g_x (["EtOH"]) = P_0 (g_x) + (P_M (g_x) - P_0 (g_x)) / (1 + exp(-(["EtOH"] - c_a) / c_s)),
+$
+with $c_a = 1.2 "g"/"kg"$ for $x in {h, "GIRK", "AMPA (DA)"}$ and $c_a = 2.4 "g"/"kg"$ for $x = "GABA"$.
+#text(red)[TODO: write that this differs from di Volo and give rationale]
+
+== Dopaminergic Neurons
+$
+  c_m (dif v_i) / (dif t) & = I_("K",i)+I_("Ca",i)+I_("KCa",i)+I_("sNa",i)+I_("Na",i)
+                            +I_(l,i)+I_("GIRK",i)+I_(h,i) \
+                          & + med I_("AMPA",i)+I_("NMDA",i)+I_("GABA",i).
+$
+The intrinsic currents are given as
+$
+     I_("K",i) & = overline(g)_"K" k(v_i)(E_"K"-v_i), \
+    I_("Ca",i) & = overline(g)_"Ca" c(v_i)^4(E_"Ca"-v_i), \
+   I_("KCa",i) & = overline(g)_"KCa" H(["Ca"^(2+)]_i)(E_"K"-v_i), \
+   I_("sNa",i) & = overline(g)_"sNa" s(v_i)(E_"Na"-v_i), \
+    I_("Na",i) & = overline(g)_"Na" m_infinity (v_i)^3 h_i(E_"Na"-v_i), \
+       I_(l,i) & = g_(l,i)(E_l-v_i), \
+  I_("GIRK",i) & = g_"GIRK" (["EtOH"])(E_"K"-v_i), \
+       I_(h,i) & = g_h (["EtOH"])q_i (E_h-v_i).
+$
+The synaptic currents are given as
+$
+  I_("AMPA",i) & = g_"AMPA,DA" (["EtOH"]) p_"AMPA" (E_"AMPA"-v_i), \
+  I_("NMDA",i) & = overline(g)_"NMDA,DA" B(v_i)p_"NMDA"
+                 (E_"NMDA"-v_i), \
+  I_("GABA",i) & = g_"GABA" (["EtOH"])overline(z)_i (E_"GABA"-v_i).
 $
 
-== Activation and Desensitization of Synaptic Channels
+#text(red)[TODO: explian what changed compared to di Volo]
+=== Gatings and Rate Functions
+Gates:
 $
-  frac(dif s^"act, AMPA", dif t) & = (j(t) (1-s^"act, AMPA")) / tau_"act" - ((1-j(t)) s^"act, AMPA") / tau_"deact", \
-  frac(dif s^"des, AMPA", dif t) & = ((1-j(t)) (1-s^"des, AMPA")) / tau_"desrel" - (j(t) s^"des, AMPA") / tau_"des", \
-  frac(dif s^"act, NDMA", dif t) & = (j(t) (1-s^"act, NMDA")) / tau_"nact" - ((1-j(t)) s^"act, NMDA") / tau_"ndeact".
-$
-
-$
-  j(Q(t)) &= 1 / (1 + exp(-(Q(t) - 9) / 1.3)) \
-  Q(t) &= sum_(i = 1)^50 q_i(t) \
-  q_i(t) &= sum_(j in {"spikes of " i"-th glu afferent" }) bb(1)_([t_(j, i), t_(j, i) + 1)) (t)
+            k(v) & = 1/(1+exp(-(v+10)/7)), \
+            c(v) & = (alpha_c (v))/(alpha_c (v)+beta_c (v)), \
+  H(["Ca"^(2+)]) & = ["Ca"^(2+)]^4/(["Ca"^(2+)]^4+K_"Ca"^4), \
+            s(v) & = 1/(1+exp(-(v+50)/5)), \
+  m_infinity (v) & = (alpha_m (v))/(alpha_m (v)+beta_m (v)).
 $
 
-== DA population
-
+Rates:
 $
-  c_m frac(dif v_i, dif t)
-  &= overline(g)_"K" k(v_i) (E_"K" - v_i)
-  + med overline(g)_"Ca" c(v_i)^4 (E_"Ca" - v_i) \
-  &+ med overline(g)_"KCa" H(["Ca"^(2+)]_i) (E_"K" - v_i)
-  + med overline(g)_"sNa" s(v_i) (E_"Na" - v_i) \
-  &+ med overline(g)_"Na" m_infinity (v_i)^3 h_i (E_"Na" - v_i)
-  + g_(l,i) (E_l - v_i) \
-  &+ med g_"GIRK" ("[EtOH]") (E_"K" - v_i)
-  + g_h (["EtOH"]) q_i (E_h - v_i) \
-  &+ med g_"AMPA,DA" (["EtOH"]) p_"AMPA" (E_"AMPA" - v_i) \
-  &+ med overline(g)_"NMDA,DA" B(v_i) p_"NMDA" (E_"NMDA" - v_i)
-  + g_"GABA" (["EtOH"]) overline(z)_i (E_"GABA" - v_i), \
-  frac(dif ["Ca"^(2+)]_i, dif t)
-  &= frac(2 beta, r)
-  (frac(
-      (overline(g)_"Ca" c(v_i)^4 + 0.1 g_(l,i))
-      , z F
-    ) (E_"Ca" - v_i) - P_"Ca" ["Ca"^(2+)]_i), \
-  frac(dif h_i, dif t)
-  &= alpha_h (v_i) (1-h_i) - beta_h (v_i) h_i, \
-  frac(dif q_i, dif t)
-  &= frac(Q(v_i) - q_i, tau_q (v_i)), \
-  frac(dif ["DA"]_i, dif t) &= ["DA"]_max sum_(t_(i, j) in {"spikes of" v_i}) delta (t - t_(i,j)) - frac(V_max ["DA"]_i, ["DA"]_i + K_m)
+  alpha_c (v) & = (-0.0032(v+52))/(exp(-(v+52)/3)-1), \
+   beta_c (v) & = 0.05 exp(-(v+57)/40), \
+  alpha_m (v) & = (-0.32(v+39))/(exp(-(v+39)/4)-1), \
+   beta_m (v) & = (0.28(v+4))/(exp((v+4)/5)-1), \
+  alpha_h (v) & = 0.01 exp(-(v+47)/18), \
+   beta_h (v) & = 1.25/(1+exp(-(v+24)/5)).
+$
+#text(red)[TODO: state what changed and give reference and mention singularity handling]
+=== Remaining DA Dynamics
+$
+  (dif ["Ca"^(2+)]_i) / (dif t) & = (2 beta)/r ((overline(g)_"Ca" c(v_i)^4+0.1g_(l,i))/(z F)
+                                    (E_"Ca"-v_i)-P_"Ca" ["Ca"^(2+)]_i), \
+              (dif h_i)/(dif t) & = alpha_h (v_i)(1-h_i)-beta_h (v_i)h_i, \
+              (dif q_i)/(dif t) & = (q_infinity (v_i)-q_i)/(tau_q (v_i)), \
+                 q_infinity (v) & = 1/(1+exp((v+70)/10)), \
+                      tau_q (v) & = 550+1860 exp(-((v+83.6)/19.4)^2).
+$
+
+=== Dopamine Release
+Let $t_(s, i)$ be the times where the membrane potential of the $i$-th DA neuron crosses $-40 "mV"$ upwards.
+The dopamine dynamics for the $i$-th DA neuron are described by
+$
+  (dif ["DA"]_i) / (dif t) = ["DA"]_max sum_(t_(s, i)) delta(t - t_(s, i)) - (["DA"]_i V_max) / (K_m + ["DA"]_i)
 $
 
 == GABA population
 $
-  c_m frac(dif v_i^"G", dif t) & = med overline(g)_"Nag" m_infinity^"G" (v_i^"G")^3 h_i^"G"
-                                 (E_"Na" - v_i^"G") \
-                               & + med overline(g)_"Kg" n_i^4 (E_"K" - v_i^"G")
-                                 + g_(l g,i) (E_(l g) - v_i^"G") \
-                               & + med g_"el" (overline(V)^"G" - v_i^"G")
-                                 + overline(g)_"NMDA,GABA" B(v_i^"G") med p_"NMDA" (E_"NMDA" - v_i^"G") \
-                               & + med overline(g)_"AMPA,GAGA" med p_"AMPA" (E_"AMPA" - v_i^"G"), \
-          frac(dif n_i, dif t) & = alpha_n (v_i^"G") (1-n_i) - beta_n (v_i^"G") n_i, \
-      frac(dif h_i^"G", dif t) & = 5 (alpha_h^"G" (v_i^"G") (1-h_i^"G")
-                                   - beta_h^"G" (v_i^"G") h_i^"G"), \
-     frac(dif "GABA"_i, dif t) & = (g_"spike" (v_i^"G") (1-"GABA"_i)) / tau_"gact"
-                                 - ((1-g_"spike" (v_i^"G")) "GABA"_i) / tau_"gdeact".
+  c_m (dif v_i^"G")/(dif t)= I_("Na",i)^"G"+I_("K",i)^"G"+I_("L",i)^"G"
+  +I_("el",i)^"G"+I_("NMDA",i)^"G"+I_("AMPA",i)^"G".
 $
 
-== Gatings and Kinetic Functions
-#figure(
-  table(
-    columns: (1.1fr, 2.8fr, 1.1fr),
-    inset: (x: 4pt, y: 6pt),
-    align: (left, center, left),
-    table.header[*Quantity*][*Definition*][*Used in*],
+Currents given by
+$
+    I_("Na",i)^"G" & = overline(g)_"Nag" m_infinity^"G" (v_i^"G")^3 h_i^"G"
+                     (E_"Na"-v_i^"G"), \
+     I_("K",i)^"G" & = overline(g)_"Kg" n_i^4(E_"K"-v_i^"G"), \
+     I_("l",i)^"G" & = g_("lg",i)(E_"lg"-v_i^"G"), \
+    I_("el",i)^"G" & = g_"el" (overline(V)^"G"-v_i^"G"), \
+  I_("NMDA",i)^"G" & = overline(g)_"NMDA,GABA" B(v_i^"G")p_"NMDA"(E_"NMDA"-v_i^"G"), \
+  I_("AMPA",i)^"G" & = overline(g)_"AMPA,GABA" p_"AMPA"(E_"AMPA"-v_i^"G")
+$
 
-    table.cell(colspan: 3, fill: luma(235))[*DA functions*],
+=== Gatings and Rate Functions
+$
+       (dif n_i)/(dif t) & = alpha_n (v_i^"G")(1-n_i)-beta_n (v_i^"G")n_i, \
+   (dif h_i^"G")/(dif t) & = 5(alpha_h^"G" (v_i^"G")(1-h_i^"G")
+                             -beta_h^"G" (v_i^"G")h_i^"G"), \
+  (dif "GABA"_i)/(dif t) & = (g_"spike" (v_i^"G")(1-"GABA"_i))/tau_"gact"
+                           -((1-g_"spike" (v_i^"G"))"GABA"_i)/tau_"gdeact"
+$
+$
+  m_infinity^"G" (v) & = (alpha_m^"G" (v))/(alpha_m^"G" (v)+beta_m^"G" (v)), \
+     alpha_m^"G" (v) & = (0.1(v+30))/(1-exp(-(v+30)/10)), \
+      beta_m^"G" (v) & = 4 exp(-(v+55)/18), \
+     alpha_h^"G" (v) & = 0.07 exp(-(v+53)/20), \
+      beta_h^"G" (v) & = 1/(1+exp(-(v+23)/10)), \
+         alpha_n (v) & = (0.01(v+29))/(1-exp(-(v+29)/10)), \
+          beta_n (v) & = 0.0875 exp(-(v+39)/80), \
+       g_"spike" (v) & = 1/(1+exp(-v/2)).
+$
 
-    [$k(v)$], [$1 / (1 + exp(-(v + 10) / 7))$], [$I_"K"$],
-    [$c (v)$], [$(alpha_c (v)) / (alpha_c (v) + beta_c)$], [$I_"Ca"$],
-    [$H(["Ca"^(2+)])$], [$["Ca"^(2+)]^4 / (["Ca"^(2+)]^4 + K_"Ca"^4)$], [$I_"KCa"$],
-    [$s(v)$], [$1 / (1 + exp(-(v+50)/5))$], [$I_"sNa"$],
-    [$m_infinity (v)$], [$(alpha_m (v)) / (alpha_m (v) + beta_m (v))$], [$I_"Na"$],
-    [$Q(v)$], [$1 / (1 + exp((v + 70) / 10))$], [$q$ dynamics],
-    [$tau_q (v)$], [$550 + 1860 exp(-((v + 83.6) / 19.4)^2)$], [$q$ dynamics],
+== Magnesium Dependence of NMDA Conductance
+$
+  B(v)=1/(1+0.1["Mg"^(2+)]exp(-m_e v)).
+$
 
-    table.cell(colspan: 3, fill: luma(235))[*GABA functions*],
-    [$m_infinity^"G" (v)$],[$(alpha_m^"G" (v)) / (alpha_m^"G" (v) + beta_m^"G" (v))$],[$I_"Nag"$],
-
-    table.cell(colspan: 3, fill: luma(235))[*Synaptic and GABA related functions*],
-    [$B(v)$], [$1 / (1 + 0.1 ["Mg"^(2+)] exp(-m_e v))$], [NDMA synaptic channels],
-    [$g_"spike" (v)$], [$1 / (1 + exp(-v/2))$],[$"GABA"$ variables],
-  ),
-  caption: [Summary of used gating functions.]
-)
-
-== Voltage Dependent Rate Functions
-
-#figure(
-  table(
-    columns: (1.1fr, 2.8fr, 1.1fr),
-    table.header[*Quantity*][*Definition*][*Used in*],
-
-    [$alpha_c (v)$],[$-0.0032 (v + 52) / (exp(-(v + 52) / 3) - 1)$],[$c(v)$],
-    [$beta_c (v)$],[$0.05 exp(-(v + 57) / 40)$],[$c(v)$],
-    [$alpha_m (v)$],[$-0.32 (v + 39) / (exp(-(v + 39) / 4) - 1)$],[$m_infinity$],
-    [$beta_m (v)$],[$0.28 (v + 4) / (exp((v + 4) / 5) - 1)$],[$m_infinity$],
-    [$alpha_h (v)$],[$0.01 exp(-(v + 47) / 18)$],[$h$ activation rate],
-    [$beta_h (v)$],[$1.25 / (1 + exp(-(v + 24) / 5))$],[$h$ inactivation rate],
-
-
-    [$alpha_m^"G" (v)$],[$0.1 (v + 30) / (1 - exp(-(v + 30) / 10))$],[$m_infinity^"G"$],
-    [$beta_m^"G" (v)$],[$4 exp(-(v + 55) / 18)$],[$m_infinity^"G"$],
-    [$alpha_h^"G"$],[$0.07 exp(-(v + 53) / 20)$],[$h^"G"$ activation rate],
-    [$beta_h^"G"$],[$1 / (1 + exp(-(v + 23) / 10))$],[$h^"G"$ inactivation rate],
-    [$alpha_n$],[$0.01 (v + 29) / (1 - exp(-(v + 29) / 10))$],[$n$ inactivation rate],
-    [$beta_n$],[$0.0875 exp(-(v + 39) / 80)$],[$n$ inactivation rate],
-
-  ),
-  caption: [Specifics and rates used in gating functions.]
-)
-
-== Model Parameters
+= Model Parameters
 #figure(
   text(size: 8pt)[
     #table(
@@ -563,42 +585,42 @@ $
         inset: (x: 5pt, y: 3pt),
       )[*Ethanol-modulated conductance limits*],
 
-      [$P_0(g_h)$],
+      [$P_0 (g_h)$],
       [HCN maximal conductance at zero EtOH concentration],
       [
         $0.2 "mS"/"cm"^2$
       ],
-      [$P_M(g_h)$],
+      [$P_M (g_h)$],
       [HCN maximal conductance at $3 "g"/"kg"$ EtOH],
       [
         $0.8 "mS"/"cm"^2$
       ],
-      [$P_0(g_"GIRK")$],
+      [$P_0 (g_"GIRK")$],
       [GIRK maximal conductance at zero EtOH concentration],
       [
         $0.08 "mS"/"cm"^2$
       ],
-      [$P_M(g_"GIRK")$],
+      [$P_M (g_"GIRK")$],
       [GIRK maximal conductance at $3 "g"/"kg"$ EtOH],
       [
         $0.1 "mS"/"cm"^2$
       ],
-      [$P_0(g_"AMPA,DA")$],
+      [$P_0 (g_"AMPA,DA")$],
       [AMPA maximal conductance at zero EtOH concentration],
       [
         $3 "mS"/"cm"^2$
       ],
-      [$P_M(g_"AMPA,DA")$],
+      [$P_M (g_"AMPA,DA")$],
       [AMPA maximal conductance at $3 "g"/"kg"$ EtOH],
       [
         $12 "mS"/"cm"^2$
       ],
-      [$P_0(g_"GABA")$],
+      [$P_0 (g_"GABA")$],
       [GABA maximal conductance at zero EtOH concentration],
       [
         $1.2 "mS"/"cm"^2$
       ],
-      [$P_M(g_"GABA")$],
+      [$P_M (g_"GABA")$],
       [GABA maximal conductance at $3 "g"/"kg"$ EtOH],
       [
         $4.8 "mS"/"cm"^2$
@@ -609,8 +631,8 @@ $
         fill: luma(225),
         inset: (x: 5pt, y: 3pt),
       )[*Additional Parameters and Constants*],
-      [$N_"DA"$],[Number of dopaminergic neurons],[$100$],
-      [$N_"GABA"$],[Number of GABAergic neurons],[$50$],
+      [$N_"DA"$], [Number of dopaminergic neurons], [$100$],
+      [$N_"GABA"$], [Number of GABAergic neurons], [$50$],
       [$["Mg"^(2+)]$], [Magnesium concentration], [$1.4 "mM"$],
       [$m_e$], [Slope of voltage dependent NMDA gating], [0.062],
       [$["DA"]_max$], [#text(red)[Released dopamine concentration per spike]], [$0.1 mu"M"$],
@@ -622,12 +644,13 @@ $
       [$z$], [Valence of calcium], [$2$],
       [$F$], [Faraday's constant], [$9.6485 times 10^4 "C"/"mol"$],
       [$P_"Ca"$], [Maximum rate of calcium removal through pump], [$1923 (mu"m")/"s"$],
-      [$c_a$],[#text(red)[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$]],[1.2],
-      [$c_a$],[#text(red)[Sigmoid midpoint for $g_"GABA"$]],[2.4],
-      [$c_s$],[#text(red)[Sigmoid slope for ethanol dependent conductances]],[$0.3$],
-      [$epsilon$],[#text(red)[numerical cutoff to avoid singularities]],[$1 times 10-5$],
-      [$v_"thr"^"DA"$],[#text(red)[DA membrane potential treshold to detect spikes]],[$-40 "mV"$]
-
+      [$c_a$], [#text(red)[Sigmoid midpoint for $g_"GIRK", g_h, g_"AMPA"$]], [1.2],
+      [$c_a$], [#text(red)[Sigmoid midpoint for $g_"GABA"$]], [2.4],
+      [$c_s$], [#text(red)[Sigmoid slope for ethanol dependent conductances]], [$0.3$],
+      [$epsilon$], [#text(red)[numerical cutoff to avoid singularities]], [$1 times 10-5$],
+      [$v_"thr"^"DA"$], [#text(red)[DA membrane potential treshold to detect spikes]], [$-40 "mV"$],
+      [$nu$], [Glu input rate used in Figure 6 of @diVolo2019], [$14 "Hz"$],
+      [$N_s$], [Glu input synchronity used in Figure 6 of @diVolo2019], [$14 %$],
     )
   ],
   caption: [
