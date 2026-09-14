@@ -78,6 +78,79 @@ To remove Makefile-generated figure and report artifacts:
 make clean
 ```
 
+## Example
+The following code snippet illustrates how the circuit model is set up and integrated.
+It simulates 10 seconds with fixed 0.02ms step-size and prints the spike count and firing rate of the first DA neuron.
+```julia
+using Random
+using Distributions
+
+import OrdinaryDiffEq as DE
+import OrdinaryDiffEqLowOrderRK
+
+using VTADopamine
+
+const SEED = 1234
+const N_DA::Int64 = 100
+const N_GABA::Int64 = 50
+const N_GLU::Int64 = 50
+const DURATION_MS = 10_000.0
+const DT_MS = 0.02
+
+rng = Xoshiro(SEED)
+
+# set up leak conductances and connections between GABA and DA neurons
+g_l = rand(rng, Distributions.Uniform(0.13, 0.23), N_DA)
+g_gl = rand(rng, Distributions.Uniform(0.025, 0.075), N_GABA)
+gaba_da_connections = Matrix{Int64}(undef, 10, N_DA)
+for da_index in 1:N_DA
+    gaba_da_connections[:, da_index] .= randperm(rng, N_GABA)[1:10]
+end
+
+# Generate 50 14Hz Glu afferents and enforced synchrony between 7 of the 50 units and turn their 1-ms spike-count signal into
+# the continuous coincidence gate used by the synaptic equations.
+spike_times_s, _ = Glu.glu_spikes(
+    N_GLU, DURATION_MS / 1000.0, 14.0, 0.14, 4.0, 5.0; rng,
+)
+# `bin_spike_counts` needs time in milliseconds
+spike_counts = Glu.bin_spike_counts(spike_times_s .* 1000.0, DURATION_MS)
+glu_input = Parameters.j_sigmoid.(spike_counts)
+
+# set EtOH concentration
+etoh_concentration = 0.0
+# set up model parameters
+p = Parameters.ModelParameters(
+    N_DA,
+    N_GABA,
+    g_l,
+    g_gl,
+    gaba_da_connections,
+    glu_input,
+    etoh_concentration,
+    Parameters.denormalized_g_h(etoh_concentration),
+    Parameters.denormalized_g_GIRK(etoh_concentration),
+    Parameters.denormalized_g_AMPA_DA(etoh_concentration),
+    Parameters.denormalized_g_GABA(etoh_concentration),
+)
+# set initial conditions
+u0 = SmallNetwork.get_initial_conditions(p)
+# define the problem
+problem = DE.ODEProblem(SmallNetwork.small_network!, u0, (0.0, DURATION_MS), p)
+# integrate it
+solution = DE.solve(
+    problem,
+    OrdinaryDiffEqLowOrderRK.Euler();
+    dt = DT_MS,
+    saveat = 0.1, # only save every fifth step
+)
+
+# The first DA voltage is state 4: the first three states are Glu synapse gates.
+first_da_voltage_mv = solution[4, :]
+spikes = Utils.spike_times(solution.t, first_da_voltage_mv, -40.0)
+rate_hz = length(spikes) / (DURATION_MS / 1000.0)
+println("DA neuron 1: $(length(spikes)) spikes, $(round(rate_hz; digits=2)) Hz")
+```
+
 ## Repository layout
 
 | Path | Contents |
