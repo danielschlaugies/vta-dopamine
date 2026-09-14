@@ -67,7 +67,7 @@ const P_M_g_GABA = 4.8::Float64         # GABA maximal conductance at 3 g/kg EtO
 
 @inline g_GABA(x) = P_0_g_GABA + (P_M_g_GABA - P_0_g_GABA) / (1 + exp(-(x - 0.8) / 0.1))
 
-# treat x as normalized EtOH concentration in g/kg, i.e. x = EtOH / 3.0
+# treat x as normalized EtOH concentration, i.e. x = EtOH / 3.0
 @inline denormalized_sigmoid_1(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 1.2) / 0.3))
 @inline denormalized_sigmoid_2(x, P_0, P_M) = P_0 + (P_M - P_0) / (1.0 + exp(-(x - 2.4) / 0.3))
 @inline denormalized_g_h(x) = denormalized_sigmoid_1(x, P_0_g_h, P_M_g_h)
@@ -78,6 +78,13 @@ const P_M_g_GABA = 4.8::Float64         # GABA maximal conductance at 3 g/kg EtO
 
 @inline j_sigmoid(x::Float64) = 1.0 / (1.0 + exp(-(x - 9.0) / 1.3))
 
+"""
+Parameters for the VTA circuit model
+Conventions:
+- `g_l` is an array of length N_DA
+- `g_lg` is an array of length N_GABA
+- `GABA_DA_connections` is a matrix of shape (10, N_DA)
+"""
 struct ModelParameters
     N_DA::Int64                         # number of DA neurons
     N_GABA::Int64                       # number of GABA neurons

@@ -19,7 +19,7 @@ Generate input spike trains.
 - `interval_mean_period` -- mean duration of synchronous and asynchronous intervals, in seconds
 - `sync_window`          -- length of time window in which synchronized spikes occur, in milliseconds
 - `jitter`               -- whether to jitter the synchronous spikes, defaults to true
-- `start_synchronous`    -- whether to start with a synchronous interval, defaults to false
+- `start_synchronous`    -- whether to start with a synchronous interval, defaults to false. If set to false, type of first interval is determined by fair coin flip.
 - `rng`                  -- pseudorandom number generator, defaults to Random.default_rng()
 
 ### Output
@@ -105,6 +105,7 @@ Array holding the sampled times
 """
 function poisson_point_process(Tmax::Float64, rate::Float64; rng::Random.AbstractRNG = Random.default_rng())
 
+    # note that in Distributions.jl the exponential distribution is parametrised by a scale parameter, not by rate
     exponential_dist = Distributions.Exponential(1 / rate)
 
     T = Float64[]
