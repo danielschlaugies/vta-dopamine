@@ -5,11 +5,42 @@ using ..Equations
 
 export small_network!, get_initial_conditions
 
-const EtOH = 0.0
-
 const N_DA_EQUATIONS = 5
-const N_GABA_EQUATIONS = 4
+const DA_v_index = 1
+const DA_Ca_index = 2
+const DA_h_index = 3
+const DA_q_index = 4
+const DA_dopamine_index = 5
 
+const N_GABA_EQUATIONS = 4
+const GABA_v_index = 1
+const GABA_n_index = 2
+const GABA_h_index = 3
+const GABA_GABA_index = 4
+
+"""
+    small_network!(du, u, p, t)
+
+Computes the right-hand-side of the VTA dynamical system ODE.
+The states are stored in a 3 + N_DA * `N_DA_EQUATIONS` + N_GABA * `N_GABA_EQUATIONS` long vector.
+The first 3 dimensions hold activation and desensitization variables for synaptic input. 
+The subarrays corresponding to DA respectively GABA equations are first converted to matrices, such that rows specify neuron indices and columns the variables (note that matrices in Julia are stored column-major). The variable indices are given as constants above.
+In short: u = [s_act_AMPA, s_des_AMPA, s_act_NMDA, vec(DA), vec(GABA)],
+where
+    DA is a N_DA x 5 matrix with columns (v, Ca, h, q, dopamine) and
+    GABA is N_GABA x 4 matrix with columns (v, n, h, GABA).
+
+### Input
+
+- `du`      -- array holding derivative at time `t`
+- `u`       -- state vector of system at time t `t`
+- `p`       -- model parameters
+- `t`       -- time (in milliseconds)
+
+### Output
+
+none, but `du` is mutated to hold the derivative of the system at time t
+"""
 function small_network!(du, u, p, t)
 
     ### synaptic input
@@ -42,18 +73,17 @@ function small_network!(du, u, p, t)
     GABA_du = reshape((@view du[index_GABA_start:index_GABA_end]), p.N_GABA, N_GABA_EQUATIONS)
 
     ### DA Neurons
-    v = @view DA_u[:, 1]
-    Ca = @view DA_u[:, 2]
-    h = @view DA_u[:, 3]
-    q = @view DA_u[:, 4]
-    # empty placeholder for now
-    dopamine = @view DA_u[:, 5]
+    v = @view DA_u[:, DA_v_index]
+    Ca = @view DA_u[:, DA_Ca_index]
+    h = @view DA_u[:, DA_h_index]
+    q = @view DA_u[:, DA_q_index]
+    dopamine = @view DA_u[:, DA_dopamine_index]
 
-    dv = @view DA_du[:, 1]
-    dCa = @view DA_du[:, 2]
-    dh = @view DA_du[:, 3]
-    dq = @view DA_du[:, 4]
-    ddopamine = @view DA_du[:, 5]
+    dv = @view DA_du[:, DA_v_index]
+    dCa = @view DA_du[:, DA_Ca_index]
+    dh = @view DA_du[:, DA_h_index]
+    dq = @view DA_du[:, DA_q_index]
+    ddopamine = @view DA_du[:, DA_dopamine_index]
 
     @inbounds for i in 1:p.N_DA
         GABA = 0.0
@@ -69,6 +99,9 @@ function small_network!(du, u, p, t)
         g_Ca = Parameters.g_bar_Ca * Equations.DA.ca_gating(v_i)
         m_i = Equations.DA.m_inf(v_i)
 
+        # currents are of the form
+        # (maximal conductance) * (gating respectively activation function(s)) * (reversal potential - v)
+        # there is no additional need to normalize by membrane capacitance, as this is equal to 1 mu F / cm^2 for the di Volo model
         dv[i] = Parameters.g_bar_K * Equations.DA.k_gating(v_i) * (Parameters.E_K - v_i) +                          # I_K
             g_Ca * (Parameters.E_Ca - v_i) +                                                                        # I_Ca
             Parameters.g_bar_KCa * Equations.DA.k_ca_gating(Ca_i) * (Parameters.E_K - v_i) +                        # I_KCa
@@ -85,19 +118,20 @@ function small_network!(du, u, p, t)
 
         dh[i], dq[i] = Equations.DA.gating_derivatives(v_i, h[i], q[i])
 
+        # this part models uptake only, i.e. solely the Michaelis Menten part, dopamine release must be implemented through callbacks
         ddopamine[i] = Equations.DA.dopamine_differential(dopamine[i])
     end
 
     ### GABA neurons
-    v = @view GABA_u[:, 1]
-    n = @view GABA_u[:, 2]
-    h = @view GABA_u[:, 3]
-    GABA = @view GABA_u[:, 4]
+    v = @view GABA_u[:, GABA_v_index]
+    n = @view GABA_u[:, GABA_n_index]
+    h = @view GABA_u[:, GABA_h_index]
+    GABA = @view GABA_u[:, GABA_GABA_index]
     
-    dv = @view GABA_du[:, 1]
-    dn = @view GABA_du[:, 2]
-    dh = @view GABA_du[:, 3]
-    dGABA = @view GABA_du[:, 4]
+    dv = @view GABA_du[:, GABA_v_index]
+    dn = @view GABA_du[:, GABA_n_index]
+    dh = @view GABA_du[:, GABA_h_index]
+    dGABA = @view GABA_du[:, GABA_GABA_index]
 
     v_gaba_average = sum(v) / p.N_GABA
 
@@ -117,7 +151,20 @@ function small_network!(du, u, p, t)
     end
 end
 
-function get_initial_conditions(p)
+"""
+    get_initial_conditions(p::ModelParameters)
+
+Returns initial conditions for VTA model, matching dimensions specified modelstate variable.
+
+### Input
+
+- `p`       -- model parameters
+
+### Output
+
+Array of initial conditions.
+"""
+function get_initial_conditions(p::ModelParameters)
     u0 = zeros(3 + p.N_DA * N_DA_EQUATIONS + p.N_GABA * N_GABA_EQUATIONS)
 
     u0[1] = Parameters.s_act_AMPA_inf
@@ -128,20 +175,20 @@ function get_initial_conditions(p)
     index_DA_end = index_DA_start + p.N_DA * N_DA_EQUATIONS - 1
     u0_DA = reshape((@view u0[index_DA_start:index_DA_end]), p.N_DA, N_DA_EQUATIONS)
 
-    u0_DA[:, 1] .= -60.0
-    u0_DA[:, 2] .= 40.0
-    u0_DA[:, 3] = Equations.DA.h_inf.(u0_DA[:, 1])
-    u0_DA[:, 4] = Equations.DA.q_inf.(u0_DA[:, 1])
+    u0_DA[:, DA_v_index] .= -60.0
+    u0_DA[:, DA_Ca_index] .= 40.0
+    u0_DA[:, DA_h_index] = Equations.DA.h_inf.(u0_DA[:, DA_v_index])
+    u0_DA[:, DA_q_index] = Equations.DA.q_inf.(u0_DA[:, DA_v_index])
 
 
     index_GABA_start = index_DA_end + 1
     index_GABA_end = index_GABA_start + p.N_GABA * N_GABA_EQUATIONS - 1
     u0_GABA = reshape((@view u0[index_GABA_start:index_GABA_end]), p.N_GABA, N_GABA_EQUATIONS)
 
-    u0_GABA[:, 1] .= -40.0
-    u0_GABA[:, 2] = Equations.GABA.n_inf.(u0_GABA[:, 1])
-    u0_GABA[:, 3] = Equations.GABA.h_inf.(u0_GABA[:, 1])
-    u0_GABA[:, 4] = Parameters.GABA_inf.(u0_GABA[:, 1])
+    u0_GABA[:, GABA_v_index] .= -40.0
+    u0_GABA[:, GABA_n_index] = Equations.GABA.n_inf.(u0_GABA[:, GABA_v_index])
+    u0_GABA[:, GABA_h_index] = Equations.GABA.h_inf.(u0_GABA[:, GABA_v_index])
+    u0_GABA[:, GABA_GABA_index] = Parameters.GABA_inf.(u0_GABA[:, GABA_v_index])
 
     return u0
 end
