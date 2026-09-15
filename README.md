@@ -181,7 +181,7 @@ println("DA neuron 1: $(length(spikes)) spikes, $(round(rate_hz; digits=2)) Hz")
 
 - Run all Julia commands with `--project=.` so that the repository’s pinned environment is used.
 - Simulation scripts seed their random-number generators explicitly; retain the command, seed, duration, grid choice, and generated CSV alongside any reported result.
-- Time is represented in milliseconds within the model. Convert firing rates between Hz and ms⁻¹ explicitly at model interfaces.
+- Time is represented in milliseconds within the model. Convert firing rates between Hz and mHz explicitly at model interfaces.
 - Generated figures are written beside their generating scripts unless an output path/prefix is supplied on the command line.
 
 
@@ -194,3 +194,12 @@ To compile the C++ MEX function, GCC 12 is required.
  ```bash
 matlab-mex CXX=/usr/bin/g++-12 CC=/usr/bin/gcc-12 <mex-file>.cpp
  ```
+
+## Use of AI and coding agents
+This project was developed with assistance from large language models and coding agents.
+These tools were used to support tasks such as drafting and revising code and documentation, navigating the literature and codebase,
+generating tests and identifying potential implementation issues.
+
+Scientific interpretation, model-design decisions, parameter choices, verification, and responsibility for the correctness and reproducibility of this implementation remain with me.
+AI-generated output was not treated as an authoritative scientific source and was checked against the cited literature,
+reference implementations and numerical tests where applicable.
