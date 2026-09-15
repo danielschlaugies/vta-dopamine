@@ -118,3 +118,14 @@ end
 
 combined_scatter = Plots.plot(scatter_no_coupling, scatter_avg_coupling; layout = (1, 2))
 Plots.savefig(combined_scatter, joinpath(@__DIR__, "gaba_coupling_spikes_comparison.svg"))
+
+
+prob_pair_coupling = DE.ODEProblem(gaba_pairwise_coupling!, u0, (0.0, Tmax), g_lg)
+sol_pair_coupling = DE.solve(prob_pair_coupling, OrdinaryDiffEqLowOrderRK.Euler(), dt=0.02, saveat=0.1, save_idxs = 1:N)
+scatter_pair_coupling = Plots.plot(title = "pairwise coupling", xlabel = "Time (ms)", xlim=xlims, grid=false, framestyle =:box)
+for i in 1:N
+    spikes_i = Utils.spike_times(sol_pair_coupling.t, sol_pair_coupling[i, :], GABA_THRESHOLD)
+    Plots.scatter!(scatter_pair_coupling, spikes_i, fill(i, length(spikes_i)); label=false, xlim=xlims, scatter_style...)
+end
+all_scatter = Plots.plot(scatter_avg_coupling, scatter_pair_coupling; layout = (1, 2))
+Plots.savefig(all_scatter, joinpath(@__DIR__, "gaba_coupling_spikes_avg_and_pairwise_comparison.svg"))
