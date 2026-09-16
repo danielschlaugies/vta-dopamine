@@ -16,7 +16,7 @@ function di_volo_gaba(du, u, p, t)
     g_lg = p
 
     m_inf = Equations.GABA.m_inf(v)
-    du[1] = g_lg * (Parameters.E_l - v) + # I_l
+    du[1] = g_lg * (Parameters.E_lg - v) + # I_l
         Parameters.g_bar_Nag * m_inf^3 * h * (Parameters.E_Na - v) + # I_Na
         Parameters.g_bar_Kg * n^4 * (Parameters.E_K - v) #
 
