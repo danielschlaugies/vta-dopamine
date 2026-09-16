@@ -5,10 +5,12 @@
 #set par(justify: true)
 #set heading(numbering: "1.")
 #set math.equation(numbering: "(1)")
+#show title: set align(center)
 
 #show figure.where(kind: table): set block(breakable: true)
 
-#outline()
+#title()
+#align(center)[Daniel Schlaugies]
 
 This document serves as a supplement to the implementation of the paper
 #block([
@@ -16,20 +18,23 @@ This document serves as a supplement to the implementation of the paper
   #cite(<diVolo2019>, form: "full")
 ])
 In particular a full specification of the implemented model is given as well as an overview and explanations of parts that differ from the original di Volo model.
-The model circuit model of the VTA presented in the di Volo paper @diVolo2019 is largely based on a model presented in @Morozova2016.
-A Matlab / C++ - MEX implementation of parts of @Morozova2016 is available at @Morozova2020.
+The circuit model of the VTA presented in the di Volo paper @diVolo2019 is largely based on a model presented in @Morozova2016.
+A Matlab / C++ - MEX implementation of parts of @Morozova2016 is available in @MorozovaMatlab2016.
 We frequently consulted this implementation whenever details were not clear from di Volo @diVolo2019 directly and also used it as a reference.
 
-di Volo et al.'s model consists of a circuit DA and GABA neurons, where DA neurons also receive inputs from the GABA population.
+di Volo et al.'s model consists of a circuit of DA and GABA neurons, where DA neurons also receive inputs from the GABA population.
 Additionally they incorporate glutamatergic input to both DA and GABA neurons.
 Dopamine release is simulated to occur whenever membrane potential of a DA neurons spikes and subsequent dopamine reuptake is described to follow Michaelis-Menten kinetics.
 Lastly, effects of ethanol concentration are taken into account by modulating certain conductances in the model.
 
+#outline()
 
+= Complete Specification of the Dynamical System
+This section defines the implemented dynamical system.
+Time is given in milliseconds, membrane potentials in millivolts, conductances in $"mS"/"cm"^2$ and membrane capacitance in $(mu"F")/"cm"^2$.
+All membrane currents follow the inward-positive convention given in @general-current.
 
-= Model
-
-All occurring currents, except from electric coupling between GABA neurons, are of the form
+That is, all occurring currents, except from electric coupling between GABA neurons, are of the form
 $ I_x = overline(g)_x a_x (E_x - v), $
 <general-current>
 where the index $x$ refers to the type of current.
@@ -43,211 +48,6 @@ In contrast, gating functions can depend on voltage, and thus transitively also 
 
 As can be deduced from the units, @general-current does not specify a current,
 but rather a current density and similarly conductance densities are given instead of conductances.
-
-== DA Neurons
-
-Time evolution of the membrane potential of a single DA neuron is given by the differential equation
-$
-  c_m frac(dif v, dif t) & = #context {
-                             let lower = $underbrace(
-                               I_"Ca"
-                               + I_K
-                               + I_(K, "Ca")
-                               + I_"sNa"
-                               + I_"Na"
-                               + I_"leak"
-                               + I_h
-                               + I_"GIRK",
-                               "intrinsic currents",
-                             )
-                             + I_"AMPA"
-                             + I_"GABA"$
-
-                             let upper = $#hide[$I_"Ca"$]
-                             + #hide[$I_K$]
-                             + #hide[$I_(K, "Ca")$]
-                             + #hide[$I_"sNa"$]
-                             + #hide[$I_"Na"$]
-                             + #hide[$I_"leak"$]
-                             + overbrace(
-                               #hide[$I_h + I_"GIRK" + I_"AMPA" + I_"GABA"$],
-                               "EtOH dependent",
-                             )$
-
-                             let lower-width = measure(lower).width
-                             let upper-width = measure(upper).width
-                             let total-width = calc.max(lower-width, upper-width)
-
-                             lower
-                             h(-lower-width)
-                             upper
-                             h(total-width - upper-width)
-                           }
-                           + I_"NMDA".
-$
-
-=== Calcium Current
-<calcium-current>
-In their supplementary material, #cite(<diVolo2019>, form: "prose", style: "apa") describe gating of the calcium current by the function
-$ (alpha_c (v)^4) / (alpha_c (v)^4 + beta_c (v)^4) $
-without explicitly giving $alpha_c$ or $beta_c$ and refer to @Kuznetsov2005.
-However, #cite(<Kuznetsov2005>, style: "apa", form: "prose") report calcium gating as
-$ ((alpha_c (v)) / (alpha_c (v) + beta_c (v)))^4 $
-<calcium-gating-correct>
-and give
-$ alpha_c (v) = -0.0032(v + 50) / (exp(-(v + 50) / 5) - 1) quad beta_c (v) = 0.05 exp(-(v + 55) / 40). $
-<alpha_c-and-beta_c-wrong>
-Since di Volo et al. base their work on their previous work in @Morozova2016 and its implementation (to be found in @MorozovaMatlab2016), which uses @calcium-gating-correct, we decided for this choice in our implementation too.
-It must be noted, that Morozova et al.'s implementation @MorozovaMatlab2016 offsets @alpha_c-and-beta_c-wrong by $2"mV"$ and differs in the denominator used in the exponential term of $alpha_c$.
-I.e. it uses
-$ alpha_c (v) = -0.0032(v + 52) / (exp(-(v + 52) / 3) - 1) quad beta_c (v) = 0.05 exp(-(v + 57) / 40), $
-<alpha_c-and-beta_c-correct>
-which we use for our implementation as well.
-
-In short, calcium gating follows @calcium-gating-correct and @alpha_c-and-beta_c-correct.
-
-=== Calcium dependent Potassium Current
-Di Volo et al. @diVolo2019 report gating of the calcium dependent potassium current by a Hill equation
-$ (["Ca"^(2+)]^4) / (["Ca"^(2+)]^4 + [K^+]^4). $
-To our understanding, this formulation is unfortunate,
-as $[K^+]$ in this equation does not refer to literal potassium concentration but rather the dissociation constant $K_("Ca")$.
-
-The Hill coefficient of four is reported in @koehler1996.
-
-Di Volo et al. @diVolo2019 do not explicitly state their used dissociation constant.
-In @wilson2000, a dissociation constant of $K_("Ca") = 200 "nM"$ is reported,
-but in @MorozovaMatlab2016 Morozova et al. use $K_("Ca") = 160 "nM".$
-As @diVolo2019 is based on @Morozova2016, we decided to use $K_("Ca") = 160 "nM"$ as well.
-
-=== Sodium Current
-<sodium-current>
-In the supplementary material of @diVolo2019, di Volo et al., the sodium activation $m$ and sodium inactivation $h$ are reported to obey the following Hodgkin Huxley type equations
-$
-  (dif m) /(dif t) & = alpha_m (v)(1 - m) - beta_m (v) m \
-  (dif h) /(dif t) & = alpha_h (v)(1 - h) - beta_h (v) h,
-$
-<sodium-activation-and-inactivation-dynamic>
-where
-$ alpha_m (v) = (0.1 (v + 25)) / (exp((v + 25) / 10) -1), quad beta_m (v) = 4 exp(v / 18) $
-and
-$ alpha_h (v) = 0.07 exp(v / 20), quad beta_h (v) = 1 / (exp((v + 30) / 10) + 1). $
-<alpha-h-and-beta-h-DA-di-volo>
-However, to our understanding, these equations do not seem to be consistent with the activation and inactivation dynamics for sodium reported in @Gerstner2014 (e.g. see @Gerstner2014[Figure 2.3]).
-For example, @Gerstner2014 states, that the steady state value $h_infinity (v) = (alpha_h (v)) / (alpha_h (v) + beta_h (v))$ for $h$ decreases to zero for increasing voltage.
-Contrarily, with the definition of $alpha_h$ and $beta_h$ as in @alpha-h-and-beta-h-DA-di-volo, $h_infinity$ goes to $1$ as $v$ increases.
-
-Therefore, we decided to use the formulation of #cite(<Morozova2016>, form: "prose", style: "apa") for the activation and inactivation dynamics of the sodium channel.
-In particular, dynamics of $m$ are assumed to be instantaneous, i.e. $m = m_infinity (v) = (alpha_m (v)) / (alpha_m (v) + beta_m (v))$,
-where
-$ alpha_m (v) = -0.32 (v + 39) / (exp(-(v + 39) / 4) - 1), quad beta_m (v) = 0.28 (v + 4) / (exp((v + 4) / 5) - 1). $
-The activation, respectively inactivation, rates for $h$ are then given by
-$ alpha_h (v) = 0.01 exp(-(v + 47) / 18), quad beta_h (v) = 1.25 /(1 + exp(-(v + 24) / 5)). $
-
-In @da-sodium-activation-comparison-figure, an overview of different formulations for sodium activation is given.
-In the fourth column, $tau_h = 1 / (alpha_h + beta_h)$ is plotted.
-Notably, the time scale for di Volo et al.'s reported formulation is approximately one magnitude lower than Morozova et al.'s.
-
-Furthermore, also note that $tau_h$ as reported in @JoonHa2013 reaches values greater than $10^5 "ms"$.
-Since the formulations of @JoonHa2013 and @kuznetsov2006 only differ in the definition of $beta_h$, we presume that this is likely a transcription error.
-
-#figure(
-  image("../scripts/misc/da_sodium_activation_comparison.png"),
-  caption: [Comparison of different activations/inactivations and time constants for sodium activation of DA neurons.],
-) <da-sodium-activation-comparison-figure>
-
-=== Cyclic Nucleotide-Gated (HCN) Current
-<HCN-current>
-The HCN current $I_h = g_h q (E_h - v)$ is reported to depend on the activation variable $q$,
-which in turn obeys the differential equation
-$ (dif q) / (dif t) = (q - Q(v)) / (tau_q (v)), $
-<HCN-activation-differential-equation-wrong>
-where
-$ Q(v) = 1 / (1 + exp((v + 70) / 10)) quad "and" quad tau_q (v) = 320 + 1850 + exp(-(v + 80) / 18). $
-This activation is reported to follow @tateno2011.
-
-However, to our understanding, there are at least two issues with this formulation.
-First, the equilibrium solution $q = Q(v)$ is unstable, as for fixed $v$ the derivative of the right hand side of @HCN-activation-differential-equation-wrong with respect to $q$ is positive (it is $1/(tau_q (v))$ to be precise).
-Most likely, this is just a sign error and the authors intended to use the equation
-$ (dif q) / (dif t) = (Q(v) - q) / (tau_q (v)) $
-<HCN-activation-differential-equation-correct>
-instead, which is on par with the usual formulation of gating variables in Hodgkin-Huxley models @Gerstner2014.
-
-Nonetheless, even this definition is not quite what is reported in the reference @tateno2011.
-In Tateno et al. @tateno2011, the activation variable $q$ is defined to obey the differential equation in @HCN-activation-differential-equation-correct,
-but they state
-$ tau_q (v) = 550 + 1860 exp(-((v + 83.6) / 19.4)^2). $
-Since this very activation function is stated as a comment in @MorozovaMatlab2020, we decided to use this definition as well.
-
-
-=== GIRK Current
-<GIRK-current>
-According to @diVolo2019, activation of the GIRK Current, $S_"D2"$, obeys the differential equation
-$ (dif S_(D 2)) / (dif t) = (1 - k_(D 2) "DA" - S_(D 2)) / tau , $
-<SD2_differential_equation_full>
-where $tau$ is set to $500 "ms"$.
-In the last sentence of the corresponding paragraph,
-it is said that in all simulations reported $k_(D 2)$ is set to zero without affecting the results qualitatively.
-In that case @SD2_differential_equation_full reduces to
-$ (dif S_(D 2)) / (dif t) = (1 - S_(D 2)) / tau, $
-which is solved by
-$S_(D 2) = 1 - (1 - S_(D 2)(0))exp(-1/500 t)$.
-
-As this solution approaches $1$ exponentially,
-we decided to not use the activation variable $S_(D 2)$ and instead use $I_"GIRK" = g_"GIRK" (E_"GIRK" - v)$ directly.
-
-
-== GABA Neurons
-
-$
-  c_m frac(dif v, dif t) &= underbrace(I_"leak" + I_"K" + I_"Na", "intrinsic currents") + underbrace(I_"el", "electrical coupling") + underbrace(I_"AMPA" + I_"NMDA", "synaptic currents")
-$
-
-#text(red)[TODO: add paragraph about difference Morozova and di Volo here]
-#figure(
-  image("../scripts/misc/gaba_sodium_activation_comparison.png"),
-  caption: [Comparison of different formulations for sodium activation for GABA neurons.],
-)
-
-== Ethanol Effects
-<ethanol-effects>
-#cite(<diVolo2019>, style: "apa", form: "prose") take EtOH affects into account by changing certain conductances.
-This is done in a sigmoidal fashion and they report
-$ P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - c_a) / c_s)), $
-where $P_0$ denotes conductance in the absence of EtOH,
-$P_max$ the maximal conductance for high EtOH concentrations and $x$ EtOH concentration in $"g"/"kg"$.
-For the conductances $g_"GIRK"$, $g_h$ and $g_"AMPA"$,
-the parameter $c_a = 0.4$ is stated and $c_a = 0.8$ for GABA conductance $g_"GABA"$.
-The slope of the sigmoid function is set to $c_s = 0.1$ for all four of these conductances.
-Graphically, this is shown in @etoh-sigmoid-di-volo.
-#figure(
-  image("../scripts/misc/etoh_sigmoid_di_Volo.svg", width: 200pt),
-  caption: [Reported sigmoid functions for EtOH dependent parameters.],
-)<etoh-sigmoid-di-volo>
-
-However, later in the article, #cite(<diVolo2019>, form: "prose", style: "apa") state:
-#quote(attribution: [#cite(<diVolo2019>, style: "apa")], block: true)[
-  at sufficiently low EtOH concentrations (0–2 g/kg), the increase in the AMPA and
-  HCN channel conductances by EtOH produces an increase in DA
-  neuron average firing rate. At these concentrations, the GABA
-  receptor conductance is not strongly affected by EtOH. On the contrary, at high EtOH concentrations (2–3 g/kg), the GABAR conduc-
-  tance on the DA neuron becomes sufficiently high to decrease the
-  DA neuron firing rate and eventually (e.g. 3 g/kg) drives it below
-  the values observed at baseline (no EtOH).
-]
-Nonetheless, this contradicts their stated sigmoid parametrization.
-I.e. in their reported sigmoid function, the GABA conductance $g_"GABA"$ is already close to its maximum for an EtOH concentration of $1 "g/kg"$, whereas they quote that $g_"GABA"$ should not be strongly affected at such an EtOH concentration.
-
-To better match the reported behavior of ethanol affected conductances and also make use of the full range of ethanol concentrations between $0 "g/kg"$ and $3 "g/kg"$, we interpreted $x$ in @etoh-sigmoid-di-volo as EtOH concentration normalized to $3 "g/kg"$, i.e. $x = ["EtOH"] / 3$.
-The corresponding reparametrized sigmoid functions are displayed in @etoh-sigmoid-denormalized.
-#figure(
-  image("../scripts/misc/etoh_sigmoid_changed_sigmoid.svg", width: 200pt),
-  caption: [Sigmoid functions for EtOH dependent parameters, denormalized to $3 "g/kg"$.],
-)<etoh-sigmoid-denormalized>
-
-= Complete Specification of the Dynamical System
-This section defines the implemented dynamical system.
-Time is given in milliseconds, membrane potentials in millivolts, conductances in $"mS"/"cm"^2$ and membrane capacitance in $(mu"F")/"cm"^2$.
-All membrane currents follow the inward-positive convention given in @general-current.
 
 == Populations, States and Coupling
 There are $N_"DA" = 100$ dopaminergic neurons and $N_"GABA" = 50$ GABAergic neurons.
@@ -381,7 +181,7 @@ $
                  q_infinity (v) & = 1/(1+exp((v+70)/10)), \
                       tau_q (v) & = 550+1860 exp(-((v+83.6)/19.4)^2).
 $
-The dynamics for caclcium concentration and $h$ are as in @diVolo2019.
+The dynamics for caclcium concentration and $h$ are as in @diVolo2019, however the actual rates $alpha_h$ and $beta_h$ deviate from @diVolo2019 and are explained in @sodium-current.
 The choices for dynamics of $q$ are explained in @HCN-current.
 
 
@@ -411,18 +211,19 @@ $
      I_("l",i)^"G" & = g_("lg",i)(E_"lg"-v_i^"G"), \
     I_("el",i)^"G" & = g_"el" (overline(V)^"G"-v_i^"G"), \
   I_("NMDA",i)^"G" & = overline(g)_"NMDA,GABA" B(v_i^"G")p_"NMDA" (E_"NMDA"-v_i^"G"), \
-  I_("AMPA",i)^"G" & = overline(g)_"AMPA,GABA" p_"AMPA" (E_"AMPA"-v_i^"G")
+  I_("AMPA",i)^"G" & = overline(g)_"AMPA,GABA" p_"AMPA" (E_"AMPA"-v_i^"G").
 $
-
-=== Gatings and Rate Functions
+Dynamics of the remaining state variables of GABA neurons are given by the following differential equations:
 $
        (dif n_i)/(dif t) & = alpha_n (v_i^"G")(1-n_i)-beta_n (v_i^"G")n_i, \
    (dif h_i^"G")/(dif t) & = 5(alpha_h^"G" (v_i^"G")(1-h_i^"G")
                              -beta_h^"G" (v_i^"G")h_i^"G"), \
   (dif "GABA"_i)/(dif t) & = (g_"spike" (v_i^"G")(1-"GABA"_i))/tau_"gact"
-                           -((1-g_"spike" (v_i^"G"))"GABA"_i)/tau_"gdeact"
+                           -((1-g_"spike" (v_i^"G"))"GABA"_i)/tau_"gdeact".
 $
-The additional factor of $5$ in #text(red)[finish explaining differences]
+This formulation follows @diVolo2019, with the exception of the additional factor of $5$ in the derivative of $h_i^"G"$.
+See @GABA-neurons-correction for details.
+The corresponding voltage-dependent rates are given by
 $
   m_infinity^"G" (v) & = (alpha_m^"G" (v))/(alpha_m^"G" (v)+beta_m^"G" (v)), \
      alpha_m^"G" (v) & = (0.1(v+30))/(1-exp(-(v+30)/10)), \
@@ -433,6 +234,7 @@ $
           beta_n (v) & = 0.0875 exp(-(v+39)/80), \
        g_"spike" (v) & = 1/(1+exp(-v/2)).
 $
+Similarly, these rates, with the exception of $alpha_h^"G"$, are given in @diVolo2019.
 
 == Magnesium Dependence of NMDA Conductance
 $
@@ -789,6 +591,167 @@ $
   caption: [Overview of all discrepancies and changes made to the model of #cite(<diVolo2019>, form: "prose", style: "apa")],
 )<table-of-model-changes>
 
+== DA Neurons
+
+
+=== Calcium Current
+<calcium-current>
+In their supplementary material, #cite(<diVolo2019>, form: "prose", style: "apa") describe gating of the calcium current by the function
+$ (alpha_c (v)^4) / (alpha_c (v)^4 + beta_c (v)^4) $
+without explicitly giving $alpha_c$ or $beta_c$ and refer to @Kuznetsov2005.
+However, #cite(<Kuznetsov2005>, style: "apa", form: "prose") report calcium gating as
+$ ((alpha_c (v)) / (alpha_c (v) + beta_c (v)))^4 $
+<calcium-gating-correct>
+and give
+$ alpha_c (v) = -0.0032(v + 50) / (exp(-(v + 50) / 5) - 1) quad beta_c (v) = 0.05 exp(-(v + 55) / 40). $
+<alpha_c-and-beta_c-wrong>
+Since di Volo et al. base their work on their previous work in @Morozova2016 and its implementation (to be found in @MorozovaMatlab2016), which uses @calcium-gating-correct, we decided for this choice in our implementation too.
+It must be noted, that Morozova et al.'s implementation @MorozovaMatlab2016 offsets @alpha_c-and-beta_c-wrong by $2"mV"$ and differs in the denominator used in the exponential term of $alpha_c$.
+I.e. it uses
+$ alpha_c (v) = -0.0032(v + 52) / (exp(-(v + 52) / 3) - 1) quad beta_c (v) = 0.05 exp(-(v + 57) / 40), $
+<alpha_c-and-beta_c-correct>
+which we use for our implementation as well.
+
+In short, calcium gating follows @calcium-gating-correct and @alpha_c-and-beta_c-correct.
+
+=== Calcium dependent Potassium Current
+Di Volo et al. @diVolo2019 report gating of the calcium dependent potassium current by a Hill equation
+$ (["Ca"^(2+)]^4) / (["Ca"^(2+)]^4 + [K^+]^4). $
+To our understanding, this formulation is unfortunate,
+as $[K^+]$ in this equation does not refer to literal potassium concentration but rather the dissociation constant $K_("Ca")$.
+
+The Hill coefficient of four is reported in @koehler1996.
+
+Di Volo et al. @diVolo2019 do not explicitly state their used dissociation constant.
+In @wilson2000, a dissociation constant of $K_("Ca") = 200 "nM"$ is reported,
+but in @MorozovaMatlab2016 Morozova et al. use $K_("Ca") = 160 "nM".$
+As @diVolo2019 is based on @Morozova2016, we decided to use $K_("Ca") = 160 "nM"$ as well.
+
+=== Sodium Current
+<sodium-current>
+In the supplementary material of @diVolo2019, di Volo et al., the sodium activation $m$ and sodium inactivation $h$ are reported to obey the following Hodgkin Huxley type equations
+$
+  (dif m) /(dif t) & = alpha_m (v)(1 - m) - beta_m (v) m \
+  (dif h) /(dif t) & = alpha_h (v)(1 - h) - beta_h (v) h,
+$
+<sodium-activation-and-inactivation-dynamic>
+where
+$ alpha_m (v) = (0.1 (v + 25)) / (exp((v + 25) / 10) -1), quad beta_m (v) = 4 exp(v / 18) $
+and
+$ alpha_h (v) = 0.07 exp(v / 20), quad beta_h (v) = 1 / (exp((v + 30) / 10) + 1). $
+<alpha-h-and-beta-h-DA-di-volo>
+However, to our understanding, these equations do not seem to be consistent with the activation and inactivation dynamics for sodium reported in @Gerstner2014 (e.g. see @Gerstner2014[Figure 2.3]).
+For example, @Gerstner2014 states, that the steady state value $h_infinity (v) = (alpha_h (v)) / (alpha_h (v) + beta_h (v))$ for $h$ decreases to zero for increasing voltage.
+Contrarily, with the definition of $alpha_h$ and $beta_h$ as in @alpha-h-and-beta-h-DA-di-volo, $h_infinity$ goes to $1$ as $v$ increases.
+
+Therefore, we decided to use the formulation of #cite(<Morozova2016>, form: "prose", style: "apa") for the activation and inactivation dynamics of the sodium channel.
+In particular, dynamics of $m$ are assumed to be instantaneous, i.e. $m = m_infinity (v) = (alpha_m (v)) / (alpha_m (v) + beta_m (v))$,
+where
+$ alpha_m (v) = -0.32 (v + 39) / (exp(-(v + 39) / 4) - 1), quad beta_m (v) = 0.28 (v + 4) / (exp((v + 4) / 5) - 1). $
+The activation respectively inactivation rates for $h$ are then given by
+$ alpha_h (v) = 0.01 exp(-(v + 47) / 18), quad beta_h (v) = 1.25 /(1 + exp(-(v + 24) / 5)). $
+
+In @da-sodium-activation-comparison-figure, an overview of different formulations for sodium activation is given.
+In the fourth column, $tau_h = 1 / (alpha_h + beta_h)$ is plotted.
+Notably, the time scale for di Volo et al.'s reported formulation is approximately one magnitude lower than Morozova et al.'s.
+
+Furthermore, also note that $tau_h$ as reported in @JoonHa2013 reaches values greater than $10^5 "ms"$.
+Since the formulations of @JoonHa2013 and @kuznetsov2006 only differ in the definition of $beta_h$, we presume that this is likely a transcription error.
+
+#figure(
+  image("../scripts/misc/da_sodium_activation_comparison.png"),
+  caption: [Comparison of different activations/inactivations and time constants for sodium activation of DA neurons.],
+) <da-sodium-activation-comparison-figure>
+
+=== Cyclic Nucleotide-Gated (HCN) Current
+<HCN-current>
+The HCN current $I_h = g_h q (E_h - v)$ is reported to depend on the activation variable $q$,
+which in turn obeys the differential equation
+$ (dif q) / (dif t) = (q - Q(v)) / (tau_q (v)), $
+<HCN-activation-differential-equation-wrong>
+where
+$ Q(v) = 1 / (1 + exp((v + 70) / 10)) quad "and" quad tau_q (v) = 320 + 1850 + exp(-(v + 80) / 18). $
+This activation is reported to follow @tateno2011.
+
+However, to our understanding, there are at least two issues with this formulation.
+First, the equilibrium solution $q = Q(v)$ is unstable, as for fixed $v$ the derivative of the right hand side of @HCN-activation-differential-equation-wrong with respect to $q$ is positive (it is $1/(tau_q (v))$ to be precise).
+Most likely, this is just a sign error and the authors intended to use the equation
+$ (dif q) / (dif t) = (Q(v) - q) / (tau_q (v)) $
+<HCN-activation-differential-equation-correct>
+instead, which is on par with the usual formulation of gating variables in Hodgkin-Huxley models @Gerstner2014.
+
+Nonetheless, even this definition is not quite what is reported in the reference @tateno2011.
+In Tateno et al. @tateno2011, the activation variable $q$ is defined to obey the differential equation in @HCN-activation-differential-equation-correct,
+but they state
+$ tau_q (v) = 550 + 1860 exp(-((v + 83.6) / 19.4)^2). $
+Since this very activation function is stated as a comment in @MorozovaMatlab2020, we decided to use this definition as well.
+
+
+=== GIRK Current
+<GIRK-current>
+According to @diVolo2019, activation of the GIRK Current, $S_"D2"$, obeys the differential equation
+$ (dif S_(D 2)) / (dif t) = (1 - k_(D 2) "DA" - S_(D 2)) / tau , $
+<SD2_differential_equation_full>
+where $tau$ is set to $500 "ms"$.
+In the last sentence of the corresponding paragraph,
+it is said that in all simulations reported $k_(D 2)$ is set to zero without affecting the results qualitatively.
+In that case @SD2_differential_equation_full reduces to
+$ (dif S_(D 2)) / (dif t) = (1 - S_(D 2)) / tau, $
+which is solved by
+$S_(D 2) = 1 - (1 - S_(D 2)(0))exp(-1/500 t)$.
+
+As this solution approaches $1$ exponentially,
+we decided to not use the activation variable $S_(D 2)$ and instead use $I_"GIRK" = g_"GIRK" (E_"GIRK" - v)$ directly.
+
+
+== GABA Neurons
+<GABA-neurons-correction>
+// $
+//   c_m frac(dif v, dif t) &= underbrace(I_"leak" + I_"K" + I_"Na", "intrinsic currents") + underbrace(I_"el", "electrical coupling") + underbrace(I_"AMPA" + I_"NMDA", "synaptic currents")
+// $
+
+#text(red)[TODO: add paragraph about difference Morozova and di Volo here]
+#figure(
+  image("../scripts/misc/gaba_sodium_activation_comparison.png"),
+  caption: [Comparison of different formulations for sodium activation for GABA neurons.],
+)
+
+== Ethanol Effects
+<ethanol-effects>
+#cite(<diVolo2019>, style: "apa", form: "prose") take EtOH affects into account by changing certain conductances.
+This is done in a sigmoidal fashion and they report
+$ P(x) = P_0 + (P_max - P_0) / (1 + exp(-(x - c_a) / c_s)), $
+where $P_0$ denotes conductance in the absence of EtOH,
+$P_max$ the maximal conductance for high EtOH concentrations and $x$ EtOH concentration in $"g"/"kg"$.
+For the conductances $g_"GIRK"$, $g_h$ and $g_"AMPA"$,
+the parameter $c_a = 0.4$ is stated and $c_a = 0.8$ for GABA conductance $g_"GABA"$.
+The slope of the sigmoid function is set to $c_s = 0.1$ for all four of these conductances.
+Graphically, this is shown in @etoh-sigmoid-di-volo.
+#figure(
+  image("../scripts/misc/etoh_sigmoid_di_Volo.svg", width: 200pt),
+  caption: [Reported sigmoid functions for EtOH dependent parameters.],
+)<etoh-sigmoid-di-volo>
+
+However, later in the article, #cite(<diVolo2019>, form: "prose", style: "apa") state:
+#quote(attribution: [#cite(<diVolo2019>, style: "apa")], block: true)[
+  at sufficiently low EtOH concentrations (0–2 g/kg), the increase in the AMPA and
+  HCN channel conductances by EtOH produces an increase in DA
+  neuron average firing rate. At these concentrations, the GABA
+  receptor conductance is not strongly affected by EtOH. On the contrary, at high EtOH concentrations (2–3 g/kg), the GABAR conduc-
+  tance on the DA neuron becomes sufficiently high to decrease the
+  DA neuron firing rate and eventually (e.g. 3 g/kg) drives it below
+  the values observed at baseline (no EtOH).
+]
+Nonetheless, this contradicts their stated sigmoid parametrization.
+I.e. in their reported sigmoid function, the GABA conductance $g_"GABA"$ is already close to its maximum for an EtOH concentration of $1 "g/kg"$, whereas they quote that $g_"GABA"$ should not be strongly affected at such an EtOH concentration.
+
+To better match the reported behavior of ethanol affected conductances and also make use of the full range of ethanol concentrations between $0 "g/kg"$ and $3 "g/kg"$, we interpreted $x$ in @etoh-sigmoid-di-volo as EtOH concentration normalized to $3 "g/kg"$, i.e. $x = ["EtOH"] / 3$.
+The corresponding reparametrized sigmoid functions are displayed in @etoh-sigmoid-denormalized.
+#figure(
+  image("../scripts/misc/etoh_sigmoid_changed_sigmoid.svg", width: 200pt),
+  caption: [Sigmoid functions for EtOH dependent parameters, denormalized to $3 "g/kg"$.],
+)<etoh-sigmoid-denormalized>
+
 = Numerical Implementation
 The simulation time is in $"ms"$.
 To integrate the system, Euler integration with fixed step-size $Delta t = 0.02 "ms"$ is used.
@@ -832,9 +795,12 @@ $
 Some of the activation and inactivation rates, for example presentend in @DA-rates, are not defined everywhere. 
 In theory, in all these cases the singularities are removable and l'Hôptial's rule could be aplied to evaluate the limits.
 However, we instead approximate such limits by using numerical cutoffs.  
-For example, if a function $f$ is defined everywhere but at $x_0$, we performed calculations with $f(x_0 + epsilon)$ for $epsilon = 10^(-5)$ whenever $abs(x - x_0) < epsilon$.
+For example, if a function $f$ is defined everywhere but at $x_0$, we performed calculations with $f(x_0 + epsilon)$ for $epsilon = 10^(-5)$ whenever $abs(x - x_0) < epsilon$ instead of $f(x)$.
 This implementation choice follows the implementation of @Morozova2016 in @MorozovaMatlab2016. 
 
+To implement dopamine release, DA spikes are detected whenever DA membrane potential crosses $-40 "mV"$ upwards.
+The this value of the threshold is stated in @Morozova2020.
+This meachnism is implemented using callback functions. 
 
 #heading(outlined: false, numbering: none)[Abbreviations]
 / VTA: ventral tegmental area
