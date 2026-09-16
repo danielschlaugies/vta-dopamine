@@ -572,7 +572,7 @@ $
       [$h$ activation],
       [$alpha_h (v) = (0.1 (v + 30))/(1- exp(-(v + 30) / 10))$],
       [$alpha_h (v) = 0.07 exp(-(v + 53) / 20)$],
-      [#text(red)[TODO: write section about this and give comparison]],
+      [See @GABA-neurons-correction],
 
       table.cell(colspan: 4, fill: luma(228), inset: (x: 5pt, y: 3pt))[*Ethanol Effects*],
       [sigmoid functions for EtOH dependent parameters],
@@ -591,8 +591,7 @@ $
   caption: [Overview of all discrepancies and changes made to the model of #cite(<diVolo2019>, form: "prose", style: "apa")],
 )<table-of-model-changes>
 
-== DA Neurons
-
+== Dopaminergic Neurons
 
 === Calcium Current
 <calcium-current>
@@ -710,11 +709,29 @@ we decided to not use the activation variable $S_(D 2)$ and instead use $I_"GIRK
 //   c_m frac(dif v, dif t) &= underbrace(I_"leak" + I_"K" + I_"Na", "intrinsic currents") + underbrace(I_"el", "electrical coupling") + underbrace(I_"AMPA" + I_"NMDA", "synaptic currents")
 // $
 
-#text(red)[TODO: add paragraph about difference Morozova and di Volo here]
+With the formulation presented in the appendix of @diVolo2019, a GABA neruons does not show intrinsic osciallations.
+Comparing to the implementation of @Morozova2016, i.e @MorozovaMatlab2016, there is an additional factor of five in the derivative of $h$ and also its activation rate $alpha_h$ differs.
+I.e. in @diVolo2019
+$
+  (dif h) / (dif t) = alpha_h (1 - h) - beta_h h, quad alpha_h (v) = 0.01 exp(-(v + 47) / 18)
+$
+is stated, whereas the implementation @MorozovaMatlab2016 of @Morozova2016 uses
+$
+  
+  (dif h) / (dif t) = 5 (alpha_h (1 - h) - beta_h h) quad "and" quad alpha_h (v) = 0.07 exp(-(v + 53) / 20).
+$
+<correced-GABA-sodium>
+In @GABA-sodium-comparison, the different formualations are visualised.
+In particular notice the differences between $tau_h$ in both formualations.
+
+Furthermore, the additional factor of five is mentioned in @Wang1996.
+Since @Wang1996 is the original reference and the dynamics in @correced-GABA-sodium show intrinsic osciallations,
+we decided to use @correced-GABA-sodium too we decided to use @correced-GABA-sodium in the implementation as well.
 #figure(
   image("../scripts/misc/gaba_sodium_activation_comparison.png"),
   caption: [Comparison of different formulations for sodium activation for GABA neurons.],
 )
+<GABA-sodium-comparison>
 
 == Ethanol Effects
 <ethanol-effects>
