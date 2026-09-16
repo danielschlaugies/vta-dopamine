@@ -10,6 +10,23 @@
 
 #outline()
 
+This document serves as a supplement to the implementation of the paper
+#block([
+  #set par(hanging-indent: 1.5em)
+  #cite(<diVolo2019>, form: "full")
+])
+In particular a full specification of the implemented model is given as well as an overview and explanations of parts that differ from the original di Volo model.
+The model circuit model of the VTA presented in the di Volo paper @diVolo2019 is largely based on a model presented in @Morozova2016.
+A Matlab / C++ - MEX implementation of parts of @Morozova2016 is available at @Morozova2020.
+We frequently consulted this implementation whenever details were not clear from di Volo @diVolo2019 directly and also used it as a reference.
+
+di Volo et al.'s model consists of a circuit DA and GABA neurons, where DA neurons also receive inputs from the GABA population.
+Additionally they incorporate glutamatergic input to both DA and GABA neurons.
+Dopamine release is simulated to occur whenever membrane potential of a DA neurons spikes and subsequent dopamine reuptake is described to follow Michaelis-Menten kinetics.
+Lastly, effects of ethanol concentration are taken into account by modulating certain conductances in the model.
+
+
+
 = Model
 
 All occurring currents, except from electric coupling between GABA neurons, are of the form
@@ -783,6 +800,9 @@ Precisely, the inital conditions for the states of the variables of the neurons 
   text(size: 8pt)[
     #table(
       columns: 2,
+      align: (x, y) => { if x == 0 or x == 3 { left + top } else { center + horizon } },
+      stroke: (x, y) => { if y == 0 { (bottom: 0.9pt) } else { (bottom: 0.25pt + luma(210)) } },
+      fill: (x, y) => { if y == 0 { luma(235) } else if calc.even(y) { luma(248) } },
       table.header[*Variable*][*Initial Condition*],
 
       [$v_0$],[$-60 "mV"$],
@@ -812,10 +832,9 @@ $
 Some of the activation and inactivation rates, for example presentend in @DA-rates, are not defined everywhere. 
 In theory, in all these cases the singularities are removable and l'Hôptial's rule could be aplied to evaluate the limits.
 However, we instead approximate such limits by using numerical cutoffs.  
-For example, if a function $f$ is defined everywhere but at $x_0$, we performed calculations with $f(x_0 + epsilon)$ for $epsilon = 10^(-5)$ instead of $lim_(x -> x_0)f(x)$.
+For example, if a function $f$ is defined everywhere but at $x_0$, we performed calculations with $f(x_0 + epsilon)$ for $epsilon = 10^(-5)$ whenever $abs(x - x_0) < epsilon$.
 This implementation choice follows the implementation of @Morozova2016 in @MorozovaMatlab2016. 
 
-== Initial Conditions and Thresholds
 
 #heading(outlined: false, numbering: none)[Abbreviations]
 / VTA: ventral tegmental area
